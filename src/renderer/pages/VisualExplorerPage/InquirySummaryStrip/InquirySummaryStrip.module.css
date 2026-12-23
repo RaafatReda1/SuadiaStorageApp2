@@ -1,0 +1,17 @@
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--sdn-lime-soft);
+  color: var(--sdn-lime-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.answer { display: flex; align-items: center; gap: 8px; }
+.icon { flex-shrink: 0; }
+.value { color: var(--text-primary); }

@@ -1,0 +1,16 @@
+.bar {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(5, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+  padding: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.clear { height: 40px; }
+
+@media (max-width: 1240px) {
+  .bar { grid-template-columns: repeat(3, 1fr); }
+}

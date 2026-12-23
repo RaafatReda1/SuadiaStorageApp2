@@ -1,0 +1,27 @@
+.wrap { display: flex; flex-direction: column; gap: 8px; }
+.group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.opt {
+  padding: 9px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.active {
+  background: var(--sdn-lime);
+  border-color: var(--sdn-lime);
+  color: var(--text-on-lime);
+}
+
+.dir {
+  display: flex;
+  gap: 16px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.radio { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }

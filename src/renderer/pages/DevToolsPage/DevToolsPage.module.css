@@ -1,0 +1,10 @@
+.page { display: flex; flex-direction: column; gap: 16px; }
+.info, .logs { display: flex; flex-direction: column; gap: 10px; }
+.head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.actions { display: flex; gap: 8px; }
+.h { margin: 0; font-size: var(--text-lg); }
+.meta { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-xs); color: var(--text-secondary); }
+.counts { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; gap: 8px; padding: 5px 10px; background: var(--bg-surface-alt); border-radius: 6px; font-size: var(--text-xs); }
+.logRow { display: flex; justify-content: space-between; padding: 7px 10px; background: var(--bg-surface-alt); border-radius: 6px; font-size: var(--text-sm); }
+.muted { font-size: var(--text-xs); color: var(--text-muted); }

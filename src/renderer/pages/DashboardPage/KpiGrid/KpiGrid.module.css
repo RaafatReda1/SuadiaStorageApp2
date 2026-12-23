@@ -1,0 +1,15 @@
+.bento {
+  display: grid;
+  grid-template-columns: 1.25fr 1.55fr;
+  gap: 14px;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 1120px) {
+  .bento { grid-template-columns: 1fr; }
+}

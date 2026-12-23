@@ -1,0 +1,19 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 16px;
+}
+
+.loading {
+  color: var(--text-muted);
+}
+
+@media (max-width: 1120px) {
+  .split { grid-template-columns: 1fr; }
+}

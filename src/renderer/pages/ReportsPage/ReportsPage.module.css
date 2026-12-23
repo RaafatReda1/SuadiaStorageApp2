@@ -1,0 +1,2 @@
+.page { display: flex; flex-direction: column; gap: 16px; }
+.controls { display: flex; flex-direction: column; gap: 14px; }

@@ -1,0 +1,24 @@
+.bar {
+  height: 62px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px; background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle);
+}
+
+.title { margin: 0; font-size: var(--text-xl); font-weight: 700; }
+.actions { display: flex; align-items: center; gap: 10px; }
+
+.guideBtn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+  border-radius: 99px; border: 1px solid var(--border-strong); background: var(--bg-surface-alt);
+  color: var(--text-primary); font-size: var(--text-xs); font-weight: 600; cursor: pointer;
+}
+.guideBtn:hover { border-color: var(--sdn-lime); background: var(--sdn-lime-soft); color: var(--sdn-lime-text); }
+
+.user { display: flex; align-items: center; gap: 8px; }
+.name { font-size: var(--text-sm); font-weight: 600; color: var(--text-secondary); }
+
+.iconBtn {
+  width: 36px; height: 36px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle); background: var(--bg-surface-alt);
+  color: var(--text-primary); display: grid; place-items: center; cursor: pointer;
+}
+.iconBtn:hover { background: var(--bg-surface-hover); }

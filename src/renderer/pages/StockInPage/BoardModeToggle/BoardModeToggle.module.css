@@ -1,0 +1,21 @@
+.group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.btn {
+  padding: 9px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-alt);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.active {
+  background: var(--sdn-lime);
+  border-color: var(--sdn-lime);
+  color: var(--text-on-lime);
+}

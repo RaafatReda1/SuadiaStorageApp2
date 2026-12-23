@@ -1,0 +1,14 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 8px;
+}
+
+.card {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle); background: var(--bg-surface);
+  color: var(--text-secondary); font-size: var(--text-sm); font-weight: 600; cursor: pointer;
+}
+.card:hover { border-color: var(--sdn-lime); color: var(--text-primary); }
+.active { background: var(--sdn-lime); border-color: var(--sdn-lime); color: var(--text-on-lime); font-weight: 700; }

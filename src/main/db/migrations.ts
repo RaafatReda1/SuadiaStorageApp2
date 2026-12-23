@@ -1,0 +1,160 @@
+import type Database from 'better-sqlite3';
+
+export const SCHEMA_SQL = `
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS staff (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  credential_enc TEXT,
+  role TEXT NOT NULL,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  material_type TEXT NOT NULL DEFAULT 'marble',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS colors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  primary_name TEXT NOT NULL,
+  base_hex TEXT NOT NULL,
+  pattern_type TEXT NOT NULL DEFAULT 'solid',
+  secondary_hex TEXT,
+  accent_hex TEXT,
+  variants_json TEXT,
+  swatch_image_path TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS suppliers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  phone TEXT,
+  email TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS clients (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  client_type TEXT NOT NULL DEFAULT 'client',
+  phone TEXT,
+  email TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS boards (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sku_code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  material_type TEXT NOT NULL DEFAULT 'marble',
+  category_id INTEGER REFERENCES categories(id),
+  color_id INTEGER REFERENCES colors(id),
+  primary_supplier_id INTEGER REFERENCES suppliers(id),
+  length_cm REAL NOT NULL,
+  width_cm REAL NOT NULL,
+  thickness_cm REAL NOT NULL DEFAULT 1.2,
+  default_cost REAL NOT NULL DEFAULT 0,
+  default_selling_price REAL NOT NULL DEFAULT 0,
+  price_per_meter_1d REAL,
+  price_per_sqm_2d REAL,
+  opening_balance INTEGER NOT NULL DEFAULT 0,
+  whole_qty INTEGER NOT NULL DEFAULT 0,
+  reorder_level INTEGER NOT NULL DEFAULT 5,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS board_pieces (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  board_id INTEGER NOT NULL REFERENCES boards(id),
+  piece_code TEXT NOT NULL UNIQUE,
+  original_length_cm REAL NOT NULL,
+  original_width_cm REAL NOT NULL,
+  remaining_length_cm REAL NOT NULL,
+  remaining_width_cm REAL NOT NULL,
+  is_partial INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'partial',
+  parent_piece_id INTEGER,
+  batch_number TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS stock_in (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  movement_code TEXT NOT NULL UNIQUE,
+  movement_date TEXT NOT NULL,
+  invoice_number TEXT,
+  board_id INTEGER NOT NULL REFERENCES boards(id),
+  supplier_id INTEGER REFERENCES suppliers(id),
+  qty INTEGER NOT NULL,
+  cost REAL NOT NULL DEFAULT 0,
+  selling_price REAL NOT NULL DEFAULT 0,
+  price_per_meter_1d REAL,
+  price_per_sqm_2d REAL,
+  total_cost REAL NOT NULL DEFAULT 0,
+  batch_number TEXT,
+  notes TEXT,
+  created_by INTEGER REFERENCES staff(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS stock_out (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  movement_code TEXT NOT NULL UNIQUE,
+  movement_date TEXT NOT NULL,
+  invoice_or_wo_number TEXT,
+  board_id INTEGER NOT NULL REFERENCES boards(id),
+  client_id INTEGER REFERENCES clients(id),
+  out_type TEXT NOT NULL DEFAULT 'sale',
+  is_partial INTEGER NOT NULL DEFAULT 0,
+  cut_mode TEXT NOT NULL DEFAULT 'whole',
+  cut_length_cm REAL,
+  cut_width_cm REAL,
+  source_piece_id INTEGER,
+  created_piece_ids_json TEXT,
+  qty REAL NOT NULL DEFAULT 1,
+  unit_price REAL NOT NULL DEFAULT 0,
+  total_price REAL NOT NULL DEFAULT 0,
+  pricing_source TEXT NOT NULL DEFAULT 'whole_board',
+  notes TEXT,
+  created_by INTEGER REFERENCES staff(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  staff_id INTEGER REFERENCES staff(id),
+  action TEXT NOT NULL,
+  entity_type TEXT NOT NULL,
+  entity_id TEXT,
+  summary_ar TEXT NOT NULL,
+  payload_json TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+`;
+
+export function runMigrations(sqlite: Database.Database): void {
+  sqlite.pragma('journal_mode = WAL');
+  sqlite.pragma('foreign_keys = ON');
+  sqlite.exec(SCHEMA_SQL);
+  const cols = sqlite.pragma('table_info(staff)') as { name: string }[];
+  if (!cols.some((c) => c.name === 'credential_enc')) {
+    sqlite.exec('ALTER TABLE staff ADD COLUMN credential_enc TEXT');
+  }
+}

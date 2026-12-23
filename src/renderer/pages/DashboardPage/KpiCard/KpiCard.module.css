@@ -1,0 +1,18 @@
+.card {
+  width: 100%; border: 1px solid var(--border-subtle); background: var(--bg-surface);
+  border-radius: var(--radius-md); padding: 16px 18px; display: flex; flex-direction: column;
+  gap: 8px; text-align: start; cursor: pointer; box-shadow: var(--shadow-sm);
+  transition: transform 180ms var(--ease-out-quint), border-color 180ms ease;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--sdn-lime); }
+
+.top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.label { font-size: var(--text-xs); font-weight: 600; color: var(--text-secondary); }
+.ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; }
+.lime .ic { background: var(--sdn-lime-soft); color: var(--sdn-lime-text); }
+.ok .ic { background: var(--status-ok-bg); color: var(--status-ok-text); }
+.warn .ic { background: var(--status-warn-bg); color: var(--status-warn-text); }
+.info .ic { background: var(--status-info-bg); color: var(--status-info-text); }
+
+.val { font-size: 1.75rem; font-weight: 800; line-height: 1.3; color: var(--text-primary); }
+.hint { font-size: var(--text-xs); color: var(--text-muted); }

@@ -1,0 +1,16 @@
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+
+.card {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  border-radius: var(--radius-md); border: 1px dashed var(--border-strong);
+  background: var(--bg-surface); color: var(--text-primary); text-align: start; cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+.card:hover { border-color: var(--sdn-lime); background: var(--sdn-lime-soft); }
+
+.ic {
+  width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--bg-surface-alt); color: var(--sdn-lime-text); flex-shrink: 0;
+}
+.txt { display: flex; flex-direction: column; gap: 2px; font-size: var(--text-sm); }
+.txt span { font-size: var(--text-xs); color: var(--text-muted); }

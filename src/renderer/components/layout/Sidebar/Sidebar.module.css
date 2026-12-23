@@ -1,0 +1,38 @@
+.sidebar {
+  flex-shrink: 0; background: var(--bg-sidebar); color: var(--text-on-dark);
+  display: flex; flex-direction: column; padding: 14px 10px; gap: 16px;
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.07); overflow: hidden;
+}
+
+.brand {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 4px 6px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.brandC { flex-direction: column; justify-content: center; gap: 10px; padding: 4px 0 12px; }
+
+.toggle {
+  width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06); color: #f2f4ef; display: grid; place-items: center;
+  cursor: pointer; flex-shrink: 0;
+}
+.toggle:hover { background: rgba(157, 194, 9, 0.2); border-color: var(--sdn-lime); color: var(--sdn-lime); }
+
+.nav { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; overflow-x: hidden; }
+.group { display: flex; flex-direction: column; gap: 3px; }
+.gLabel { font-size: 0.7rem; font-weight: 700; color: rgba(244, 246, 243, 0.42); padding: 0 10px 4px; }
+
+.item {
+  position: relative; display: flex; align-items: center; gap: 11px;
+  padding: 10px 12px; border: none; border-radius: 10px; background: transparent;
+  color: rgba(244, 246, 243, 0.76); font-weight: 500; font-size: var(--text-sm);
+  cursor: pointer; text-align: start; white-space: nowrap; transition: color 140ms ease;
+}
+.itemC { justify-content: center; padding: 10px 0; }
+.item:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.active { color: var(--text-on-lime); font-weight: 700; }
+
+.pill {
+  position: absolute; inset: 0; background: var(--sdn-lime);
+  border-radius: 10px; z-index: 0; box-shadow: 0 4px 16px rgba(157, 194, 9, 0.28);
+}
+.txt, .icon { position: relative; z-index: 1; flex-shrink: 0; }

@@ -1,0 +1,27 @@
+.card { display: flex; flex-direction: column; gap: 14px; }
+.title { margin: 0; font-size: var(--text-lg); }
+.list { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; flex-direction: column; gap: 5px; }
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+}
+
+.name { font-weight: 600; }
+.stats { color: var(--text-secondary); }
+
+.track {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--bg-surface-alt);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--sdn-lime);
+  transition: width 500ms var(--ease-out-quint);
+}

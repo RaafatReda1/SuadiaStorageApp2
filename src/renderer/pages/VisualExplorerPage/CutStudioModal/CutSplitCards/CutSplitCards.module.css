@@ -1,0 +1,19 @@
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+
+.card {
+  border-radius: var(--radius-md); padding: 10px 12px; display: flex; flex-direction: column;
+  gap: 3px; border: 1px solid var(--border-subtle); background: var(--bg-surface-alt);
+}
+.cut { border-inline-start: 4px solid var(--sdn-lime); background: var(--sdn-lime-soft); }
+.rem { border-inline-start: 4px solid #3b82f6; background: var(--status-info-bg); }
+.scrap { border-inline-start: 4px solid var(--status-err-text); background: var(--status-err-bg); }
+
+.rTop { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.lbl { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); }
+.val { font-size: var(--text-sm); font-weight: 800; color: var(--text-primary); }
+.sub { font-size: 0.7rem; color: var(--text-muted); }
+
+.toggle {
+  border: none; border-radius: 99px; padding: 2px 8px; font-size: 0.68rem; font-weight: 700;
+  background: var(--bg-surface); color: var(--text-primary); cursor: pointer;
+}

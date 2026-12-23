@@ -1,0 +1,17 @@
+.wrap { display: flex; flex-direction: column; gap: 16px; }
+
+.form {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr repeat(3, 42px) auto auto;
+  gap: 8px;
+  align-items: end;
+  padding: 12px;
+  background: var(--bg-surface-alt);
+  border-radius: var(--radius-sm);
+}
+
+.pick { width: 42px; height: 38px; padding: 2px; border: 1px solid var(--border-strong); border-radius: 6px; cursor: pointer; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.item { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
+.name { font-size: var(--text-sm); }
+.meta { font-size: var(--text-xs); color: var(--text-muted); }

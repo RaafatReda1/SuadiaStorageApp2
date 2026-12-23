@@ -1,0 +1,25 @@
+.form { display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.label { font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); }
+
+.ctrl {
+  display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+  background: var(--bg-surface-alt); transition: border-color var(--dur-fast) ease;
+}
+.ctrl:focus-within { border-color: var(--sdn-lime); background: var(--bg-surface); }
+
+.ic { color: var(--text-muted); flex-shrink: 0; }
+.input { flex: 1; min-width: 0; border: none; background: transparent; outline: none; padding: 11px 0; color: var(--text-primary); }
+
+.eye {
+  border: none; background: transparent; color: var(--text-muted);
+  cursor: pointer; padding: 4px; display: grid; place-items: center;
+}
+.eye:hover { color: var(--text-primary); }
+
+.error {
+  padding: 8px 12px; border-radius: var(--radius-sm);
+  background: var(--status-err-bg); color: var(--status-err-text);
+  font-size: var(--text-sm); font-weight: 600;
+}

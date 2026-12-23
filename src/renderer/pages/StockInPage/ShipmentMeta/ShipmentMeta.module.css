@@ -1,0 +1,11 @@
+.wrap { display: flex; flex-direction: column; gap: 10px; }
+.grid { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 10px; align-items: end; }
+.sug { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; }
+
+.sugBtn {
+  height: 40px; width: 38px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong); background: var(--sdn-lime-soft);
+  color: var(--sdn-lime-text); display: grid; place-items: center; cursor: pointer;
+}
+
+@media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, 1fr); } }

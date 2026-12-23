@@ -1,0 +1,39 @@
+import { useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import type { StaffUser } from '../../../../shared/types/auth';
+import type { BackupModeState } from '../../../../shared/types/backup';
+import type { AppPageId } from '../../../utils/rolePermissions';
+import { motionTokens } from '../../../utils/motionTokens';
+import { BackupModeBanner } from '../BackupModeBanner/BackupModeBanner';
+import { Sidebar } from '../Sidebar/Sidebar';
+import { TopBar } from '../TopBar/TopBar';
+import styles from './AppShell.module.css';
+
+interface AppShellProps {
+  user: StaffUser; activePage: AppPageId; pageTitle: string; theme: 'light' | 'dark';
+  backupMode: BackupModeState; onSelectPage: (id: AppPageId) => void; onToggleTheme: () => void;
+  onLogout: () => void; onExitBackup: () => void; onOpenGuide: () => void; children: ReactNode;
+}
+
+export function AppShell(p: AppShellProps) {
+  const [collapsed, setCollapsed] = useState(false);
+  return (
+    <div className={styles.shell}>
+      <Sidebar role={p.user.role} active={p.activePage} collapsed={collapsed} onSelect={p.onSelectPage} onToggleCollapse={() => setCollapsed((c) => !c)} />
+      <div className={styles.main}>
+        {p.backupMode.isActive && p.backupMode.manifest && <BackupModeBanner manifest={p.backupMode.manifest} onExit={p.onExitBackup} />}
+        <TopBar title={p.pageTitle} user={p.user} theme={p.theme} onToggleTheme={p.onToggleTheme} onLogout={p.onLogout} onOpenGuide={p.onOpenGuide} />
+        <main className={styles.content}>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={p.activePage} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: motionTokens.duration.normal, ease: motionTokens.easing.smooth }}
+            >
+              {p.children}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+    </div>
+  );
+}

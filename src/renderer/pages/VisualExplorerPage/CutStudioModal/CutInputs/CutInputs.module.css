@@ -1,0 +1,4 @@
+.wrap { display: flex; flex-direction: column; gap: 10px; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.slider { width: 100%; accent-color: var(--sdn-lime); cursor: pointer; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--text-secondary); cursor: pointer; }
