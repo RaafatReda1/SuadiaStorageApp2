@@ -51,6 +51,15 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(derived, storedBuf);
 }
 
+function sanitizeAvatarData(val: string | null | undefined): string | null | undefined {
+  if (val === undefined) return undefined;
+  if (val === null || val === '') return null;
+  if (!val.startsWith('data:image/') || val.length > 250_000) {
+    throw new Error('صيغة أو حجم الصورة غير مدعوم');
+  }
+  return val;
+}
+
 function toPublicUser(row: typeof staff.$inferSelect, includeCred = false): StaffUser {
   const user: StaffUser = {
     id: row.id,
@@ -58,6 +67,7 @@ function toPublicUser(row: typeof staff.$inferSelect, includeCred = false): Staf
     fullName: row.fullName,
     role: row.role as StaffRole,
     isActive: row.isActive === 1,
+    avatarData: row.avatarData ?? null,
     createdAt: row.createdAt,
   };
   if (includeCred) {
@@ -141,6 +151,7 @@ export function createStaff(payload: CreateStaffPayload): StaffUser {
       credentialEnc: encryptCredential(payload.password),
       role: payload.role,
       isActive: 1,
+      avatarData: sanitizeAvatarData(payload.avatarData) ?? null,
     })
     .returning()
     .get();
@@ -179,6 +190,9 @@ export function updateStaff(payload: UpdateStaffPayload): StaffUser {
   if (payload.fullName !== undefined) updates.fullName = payload.fullName.trim();
   if (payload.role !== undefined) updates.role = payload.role;
   if (payload.isActive !== undefined) updates.isActive = payload.isActive ? 1 : 0;
+  if (payload.avatarData !== undefined) {
+    updates.avatarData = sanitizeAvatarData(payload.avatarData) ?? null;
+  }
   if (payload.password && payload.password.length >= 4) {
     updates.passwordHash = hashPassword(payload.password);
     updates.credentialEnc = encryptCredential(payload.password);
@@ -202,4 +216,25 @@ export function updateStaff(payload: UpdateStaffPayload): StaffUser {
     summaryAr: `تعديل بيانات الحساب: ${updated.fullName} (${updated.username})`,
   });
   return toPublicUser(updated, true);
+}
+
+export function updateMyAvatar(avatarData: string | null): StaffUser {
+  const actor = requireAuth();
+  const clean = sanitizeAvatarData(avatarData) ?? null;
+  const updated = getLiveDb()
+    .update(staff)
+    .set({ avatarData: clean })
+    .where(eq(staff.id, actor.id))
+    .returning()
+    .get();
+  if (!updated) throw new Error('الحساب غير موجود');
+  currentUser = toPublicUser(updated);
+  writeAuditLog({
+    staffId: actor.id,
+    action: 'avatar_update',
+    entityType: 'staff',
+    entityId: updated.id,
+    summaryAr: `تحديث الصورة الشخصية: ${updated.fullName}`,
+  });
+  return currentUser;
 }

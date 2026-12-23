@@ -1,6 +1,12 @@
 import ExcelJS from 'exceljs';
 import { listBoards, listStockIn, listStockOut } from './inventoryService';
 import { getDashboardSummary } from './dashboardService';
+import {
+  applyClientFilters,
+  applySupplierFilters,
+  getClientAnalytics,
+  getSupplierAnalytics,
+} from './partnerAnalyticsService';
 import type {
   ReportFilter,
   ReportKpi,
@@ -181,6 +187,9 @@ export function buildReportData(filter: ReportFilter): ReportPayload {
     const filtered = listStockOut().filter((r) => {
       if (!inDateRange(r.movementDate)) return false;
       if (filter.clientId && filter.clientId !== 'all' && r.clientId !== filter.clientId) return false;
+      if (filter.outMode === 'cut' && !r.isPartial) return false;
+      if (filter.outMode === 'workshop' && r.outType !== 'workshop') return false;
+      if (filter.outMode === 'whole' && (r.isPartial || r.outType === 'workshop')) return false;
       const b = boardMap.get(r.boardId);
       if (filter.materialType && filter.materialType !== 'all' && b?.materialType !== filter.materialType) return false;
       if (filter.categoryId && filter.categoryId !== 'all' && b?.categoryId !== filter.categoryId) return false;
@@ -238,18 +247,21 @@ export function buildReportData(filter: ReportFilter): ReportPayload {
     if (filter.categoryId && filter.categoryId !== 'all') {
       boards = boards.filter((b) => b.categoryId === filter.categoryId);
     }
+    const minLen = Number(filter.minRemnantLengthCm) || 0;
     const rows = boards
       .flatMap((b) =>
-        b.partialPieces.map((p) => ({
-          pieceCode: p.pieceCode,
-          boardSku: b.skuCode,
-          boardName: b.name,
-          categoryName: b.categoryName,
-          originalDim: `${p.originalLengthCm}×${p.originalWidthCm} سم`,
-          remainingDim: `${p.remainingLengthCm}×${p.remainingWidthCm} سم`,
-          areaSqm: Number(((p.remainingLengthCm * p.remainingWidthCm) / 10000).toFixed(2)),
-          notes: p.notes ?? '-',
-        })),
+        b.partialPieces
+          .filter((p) => minLen <= 0 || Math.max(p.remainingLengthCm, p.remainingWidthCm) >= minLen)
+          .map((p) => ({
+            pieceCode: p.pieceCode,
+            boardSku: b.skuCode,
+            boardName: b.name,
+            categoryName: b.categoryName,
+            originalDim: `${p.originalLengthCm}×${p.originalWidthCm} سم`,
+            remainingDim: `${p.remainingLengthCm}×${p.remainingWidthCm} سم`,
+            areaSqm: Number(((p.remainingLengthCm * p.remainingWidthCm) / 10000).toFixed(2)),
+            notes: p.notes ?? '-',
+          })),
       )
       .filter((r) => matchesQ([r.pieceCode, r.boardSku, r.boardName, r.categoryName, r.notes]));
     const totalSqm = Number(rows.reduce((s, r) => s + r.areaSqm, 0).toFixed(2));
@@ -278,8 +290,131 @@ export function buildReportData(filter: ReportFilter): ReportPayload {
     };
   }
 
-  const summary = getDashboardSummary();
-  const rows = summary.categorySummary
+  if (filter.reportType === 'clients_summary') {
+    const filtered = applyClientFilters(
+      getClientAnalytics({ fromDate: from, toDate: to }),
+      filter,
+    );
+    const totalSpent = Number(filtered.reduce((s, r) => s + r.totalSpent, 0).toFixed(2));
+    const totalProfit = Number(filtered.reduce((s, r) => s + r.estimatedProfit, 0).toFixed(2));
+    const totalInv = filtered.reduce((s, r) => s + r.invoiceCount, 0);
+    const totalCuts = filtered.reduce((s, r) => s + r.cutOrdersCount, 0);
+    const maxInv = Math.max(0, ...filtered.map((r) => r.maxInvoiceValue));
+    const typeAr = { client: 'عميل', project: 'مشروع', workshop: 'ورشة' };
+    const tierAr = { vip: 'VIP مميز', active: 'نشط', normal: 'عادي', inactive: 'بدون تعامل' };
+    return {
+      titleAr: 'تقرير تحليل العملاء والمشاريع',
+      subtitleAr: `الفترة: ${from || 'البداية'} إلى ${to || 'اليوم'} — عدد العملاء: ${filtered.length}`,
+      kpis: [
+        { labelAr: 'إجمالي مبيعات العملاء', valueAr: fmtSarCompact(totalSpent), tone: 'lime' },
+        { labelAr: 'الربح التقديري', valueAr: fmtSarCompact(totalProfit), tone: totalProfit >= 0 ? 'ok' : 'err' },
+        { labelAr: 'أكبر فاتورة مسجلة', valueAr: fmtSarCompact(maxInv), tone: 'warn' },
+        { labelAr: 'عدد الفواتير', valueAr: String(totalInv), tone: 'neutral' },
+      ],
+      columns: [
+        { key: 'name', labelAr: 'العميل / المشروع', type: 'text' },
+        { key: 'typeLabel', labelAr: 'النوع', type: 'text' },
+        { key: 'tierLabel', labelAr: 'التصنيف', type: 'status' },
+        { key: 'invoiceCount', labelAr: 'الفواتير', type: 'number' },
+        { key: 'cutOrdersCount', labelAr: 'القص', type: 'number' },
+        { key: 'totalSpent', labelAr: 'إجمالي المبيعات', type: 'currency' },
+        { key: 'maxInvoiceValue', labelAr: 'أكبر فاتورة', type: 'currency' },
+        { key: 'estimatedProfit', labelAr: 'الربح المقدر', type: 'currency' },
+        { key: 'marginLabel', labelAr: 'الهامش', type: 'text' },
+        { key: 'lastOrderDate', labelAr: 'آخر تعامل', type: 'text' },
+      ],
+      rows: filtered.map((r) => ({
+        name: r.name,
+        typeLabel: typeAr[r.clientType],
+        tierLabel: tierAr[r.tier],
+        invoiceCount: r.invoiceCount,
+        cutOrdersCount: r.cutOrdersCount,
+        totalSpent: r.totalSpent,
+        maxInvoiceValue: r.maxInvoiceValue,
+        estimatedProfit: r.estimatedProfit,
+        marginLabel: `${r.profitMarginPct}%`,
+        lastOrderDate: r.lastOrderDate ?? '-',
+      })),
+      rowMeta: filtered.map((r) => ({ tone: r.tier === 'vip' ? 'ok' : r.tier === 'inactive' ? 'warn' : undefined })),
+      totals: {
+        name: 'الإجمالي',
+        invoiceCount: totalInv,
+        cutOrdersCount: totalCuts,
+        totalSpent,
+        estimatedProfit: totalProfit,
+      },
+    };
+  }
+
+  if (filter.reportType === 'suppliers_summary') {
+    const filtered = applySupplierFilters(
+      getSupplierAnalytics({ fromDate: from, toDate: to }),
+      filter,
+    );
+    const totalVal = Number(filtered.reduce((s, r) => s + r.totalSuppliedValue, 0).toFixed(2));
+    const totalBoards = filtered.reduce((s, r) => s + r.totalBoardsSupplied, 0);
+    const totalShips = filtered.reduce((s, r) => s + r.shipmentCount, 0);
+    const maxShip = Math.max(0, ...filtered.map((r) => r.maxShipmentValue));
+    const tierAr = { primary: 'مورد رئيسي', active: 'نشط', normal: 'عادي', inactive: 'بدون توريد' };
+    return {
+      titleAr: 'تقرير تحليل الموردين والتوريدات',
+      subtitleAr: `الفترة: ${from || 'البداية'} إلى ${to || 'اليوم'} — عدد الموردين: ${filtered.length}`,
+      kpis: [
+        { labelAr: 'إجمالي التوريدات', valueAr: fmtSarCompact(totalVal), tone: 'lime' },
+        { labelAr: 'الألواح الموردة', valueAr: fmtCompact(totalBoards), tone: 'ok' },
+        { labelAr: 'أكبر شحنة', valueAr: fmtSarCompact(maxShip), tone: 'warn' },
+        { labelAr: 'عدد الشحنات', valueAr: String(totalShips), tone: 'neutral' },
+      ],
+      columns: [
+        { key: 'name', labelAr: 'المورد', type: 'text' },
+        { key: 'tierLabel', labelAr: 'التصنيف', type: 'status' },
+        { key: 'shipmentCount', labelAr: 'الشحنات', type: 'number' },
+        { key: 'totalBoardsSupplied', labelAr: 'الألواح', type: 'number' },
+        { key: 'linkedSkuCount', labelAr: 'الأصناف', type: 'number' },
+        { key: 'totalSuppliedValue', labelAr: 'إجمالي التوريد', type: 'currency' },
+        { key: 'maxShipmentValue', labelAr: 'أكبر شحنة', type: 'currency' },
+        { key: 'avgUnitCost', labelAr: 'متوسط اللوح', type: 'currency' },
+        { key: 'lastSupplyDate', labelAr: 'آخر توريد', type: 'text' },
+      ],
+      rows: filtered.map((r) => ({
+        name: r.name,
+        tierLabel: tierAr[r.tier],
+        shipmentCount: r.shipmentCount,
+        totalBoardsSupplied: r.totalBoardsSupplied,
+        linkedSkuCount: r.linkedSkuCount,
+        totalSuppliedValue: r.totalSuppliedValue,
+        maxShipmentValue: r.maxShipmentValue,
+        avgUnitCost: r.avgUnitCost,
+        lastSupplyDate: r.lastSupplyDate ?? '-',
+      })),
+      rowMeta: filtered.map((r) => ({ tone: r.tier === 'primary' ? 'ok' : r.tier === 'inactive' ? 'warn' : undefined })),
+      totals: {
+        name: 'الإجمالي',
+        shipmentCount: totalShips,
+        totalBoardsSupplied: totalBoards,
+        totalSuppliedValue: totalVal,
+      },
+    };
+  }
+
+  const hasCatScope = (filter.materialType && filter.materialType !== 'all') || (filter.categoryId && filter.categoryId !== 'all');
+  const catBase = hasCatScope
+    ? (() => {
+        const grouped = new Map<string, { categoryName: string; skuCount: number; wholeBoards: number; partialPieces: number; inventoryValue: number }>();
+        for (const b of listBoards()) {
+          if (filter.materialType && filter.materialType !== 'all' && b.materialType !== filter.materialType) continue;
+          if (filter.categoryId && filter.categoryId !== 'all' && b.categoryId !== filter.categoryId) continue;
+          const prev = grouped.get(b.categoryName) ?? { categoryName: b.categoryName, skuCount: 0, wholeBoards: 0, partialPieces: 0, inventoryValue: 0 };
+          prev.skuCount += 1;
+          prev.wholeBoards += b.wholeQty;
+          prev.partialPieces += b.partialCount;
+          prev.inventoryValue = Number((prev.inventoryValue + b.inventoryValue).toFixed(2));
+          grouped.set(b.categoryName, prev);
+        }
+        return Array.from(grouped.values());
+      })()
+    : getDashboardSummary().categorySummary;
+  const rows = catBase
     .filter((c) => matchesQ([c.categoryName]))
     .map((c) => ({
       categoryName: c.categoryName,

@@ -1,18 +1,5 @@
-.page { display: flex; flex-direction: column; gap: 14px; }
-.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-
-.tab {
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  border-radius: var(--radius-sm);
-  padding: 8px 16px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.active {
-  background: var(--sdn-lime);
-  border-color: var(--sdn-lime);
-  color: var(--text-on-lime);
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }

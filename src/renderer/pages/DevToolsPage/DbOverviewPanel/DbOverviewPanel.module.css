@@ -1,0 +1,26 @@
+.wrap { display: flex; flex-direction: column; gap: 14px; }
+.card {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px;
+  background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+}
+.h { margin: 0; font-size: var(--text-base); font-weight: 700; color: var(--text-primary); }
+
+.pathRow { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); }
+.pLbl { font-size: 0.72rem; color: var(--text-muted); }
+.pVal { display: flex; align-items: center; gap: 8px; }
+.pVal code { flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 0.74rem; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ic { border: none; background: transparent; color: var(--text-secondary); cursor: pointer; padding: 4px; border-radius: 5px; display: grid; place-items: center; }
+.ic:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+
+.grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.tbl { display: flex; flex-direction: column; gap: 5px; padding: 11px 12px; border-radius: var(--radius-sm); background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); }
+.tblTop { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.tblAr { font-size: 0.75rem; font-weight: 600; color: var(--text-primary); }
+.tblCnt { font-size: var(--text-base); font-weight: 700; color: var(--sdn-lime-text); }
+.tblKey { font-family: ui-monospace, monospace; font-size: 0.68rem; color: var(--text-muted); }
+.bar { height: 4px; border-radius: 999px; background: var(--bg-surface-hover); overflow: hidden; margin-top: 2px; }
+.bar span { display: block; height: 100%; border-radius: 999px; background: var(--sdn-lime); }
+
+.dock { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 1120px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

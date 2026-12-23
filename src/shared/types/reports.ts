@@ -8,6 +8,18 @@ export interface CategorySummaryRow {
   wholeBoards: number;
   partialPieces: number;
   inventoryValue: number;
+  sellingValue: number;
+}
+
+export interface BoardSaleEvent {
+  date: string;
+  boardId: number;
+  skuCode: string;
+  name: string;
+  revenue: number;
+  cost: number;
+  profit: number;
+  qtySold: number;
 }
 
 export interface MonthlyMovementRow {
@@ -18,15 +30,58 @@ export interface MonthlyMovementRow {
   totalOutValue: number;
 }
 
+export interface CashflowPoint {
+  date: string;
+  labelAr: string;
+  inValue: number;
+  outValue: number;
+  profit: number;
+  netCashflow: number;
+  cumCashflow: number;
+  inQty: number;
+  outQty: number;
+}
+
+export interface BoardProfitRow {
+  boardId: number;
+  skuCode: string;
+  name: string;
+  revenue: number;
+  cost: number;
+  profit: number;
+  qtySold: number;
+}
+
+export interface PartyMetricRow {
+  name: string;
+  totalValue: number;
+  count: number;
+}
+
 export interface DashboardSummary {
   totalSkus: number;
   totalWholeBoards: number;
   totalPartialPieces: number;
   totalInventoryValue: number;
+  totalInventorySellingValue: number;
+  predictedInventoryProfit: number;
+  predictedInventoryMarginPct: number;
   lowStockCount: number;
   outOfStockCount: number;
+  totalRevenue: number;
+  totalPurchases: number;
+  totalCogs: number;
+  totalProfit: number;
+  profitMarginPct: number;
+  netCashflow: number;
+  totalInQty: number;
+  totalOutQty: number;
   categorySummary: CategorySummaryRow[];
   monthlyMovements: MonthlyMovementRow[];
+  cashflowSeries: CashflowPoint[];
+  topBoardsProfit: BoardProfitRow[];
+  boardSalesEvents: BoardSaleEvent[];
+  topClients: PartyMetricRow[];
   lowStockBoards: BoardWithStock[];
   recentIn: StockInRecord[];
   recentOut: StockOutRecord[];
@@ -58,7 +113,66 @@ export type ReportType =
   | 'stock_out'
   | 'partial_remnants'
   | 'low_stock'
-  | 'category_summary';
+  | 'category_summary'
+  | 'clients_summary'
+  | 'suppliers_summary';
+
+export type PartnerPresetFilter =
+  | 'all'
+  | 'top_value'
+  | 'big_invoice'
+  | 'most_frequent'
+  | 'has_cuts'
+  | 'high_profit'
+  | 'multi_sku'
+  | 'low_cost'
+  | 'inactive';
+
+export type PartnerSortBy =
+  | 'total'
+  | 'max_invoice'
+  | 'count'
+  | 'recent'
+  | 'profit'
+  | 'unit_cost';
+
+export interface ClientAnalyticsRow {
+  id: number;
+  name: string;
+  clientType: 'client' | 'project' | 'workshop';
+  phone: string | null;
+  email: string | null;
+  notes: string | null;
+  totalSpent: number;
+  estimatedProfit: number;
+  profitMarginPct: number;
+  invoiceCount: number;
+  totalQty: number;
+  cutOrdersCount: number;
+  maxInvoiceValue: number;
+  avgInvoiceValue: number;
+  lastOrderDate: string | null;
+  favoriteBoardName: string | null;
+  tier: 'vip' | 'active' | 'normal' | 'inactive';
+}
+
+export interface SupplierAnalyticsRow {
+  id: number;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  notes: string | null;
+  totalSuppliedValue: number;
+  shipmentCount: number;
+  totalBoardsSupplied: number;
+  linkedSkuCount: number;
+  maxShipmentValue: number;
+  avgShipmentValue: number;
+  avgUnitCost: number;
+  lastSupplyDate: string | null;
+  topBoardName: string | null;
+  tier: 'primary' | 'active' | 'normal' | 'inactive';
+}
 
 export interface ReportFilter {
   reportType: ReportType;
@@ -70,6 +184,12 @@ export interface ReportFilter {
   supplierId?: number | 'all';
   clientId?: number | 'all';
   searchText?: string;
+  partnerPreset?: PartnerPresetFilter;
+  clientType?: 'all' | 'client' | 'project' | 'workshop';
+  minInvoiceValue?: number;
+  sortBy?: PartnerSortBy;
+  outMode?: 'all' | 'whole' | 'cut' | 'workshop';
+  minRemnantLengthCm?: number;
 }
 
 export interface ReportKpi {

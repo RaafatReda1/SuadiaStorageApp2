@@ -1,0 +1,38 @@
+.wrap {
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.titleBlock { display: flex; flex-direction: column; gap: 3px; }
+.titleRow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.title { margin: 0; font-size: var(--text-xl); color: var(--text-primary); line-height: 1.4; }
+.sub { margin: 0; font-size: var(--text-xs); color: var(--text-muted); line-height: 1.5; }
+.actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.health { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ok { background: var(--status-ok-bg); color: var(--status-ok-text); }
+.warn { background: var(--status-warn-bg); color: var(--status-warn-text); }
+.crash { background: var(--status-err-bg); color: var(--status-err-text); }
+
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tile { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); }
+.ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; }
+.icOk { background: var(--status-ok-bg); color: var(--status-ok-text); }
+.icErr { background: var(--status-err-bg); color: var(--status-err-text); }
+.icInfo { background: var(--status-info-bg); color: var(--status-info-text); }
+.icLime { background: var(--sdn-lime-soft); color: var(--sdn-lime-text); }
+.icNeutral { background: var(--bg-surface-hover); color: var(--text-secondary); }
+
+.lbl { display: block; font-size: 0.7rem; color: var(--text-muted); line-height: 1.4; }
+.val { display: block; font-size: var(--text-lg); font-weight: 700; color: var(--text-primary); line-height: 1.3; text-align: start; }
+.hint { display: inline-flex; align-items: center; gap: 4px; font-size: 0.68rem; color: var(--text-secondary); }
+
+.spin { animation: devSpin 0.8s linear infinite; }
+@keyframes devSpin { to { transform: rotate(360deg); } }
+@media (max-width: 1080px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

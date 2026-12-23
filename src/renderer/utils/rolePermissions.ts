@@ -13,6 +13,8 @@ export type AppPageId =
   | 'stock_in'
   | 'stock_out'
   | 'catalog'
+  | 'clients'
+  | 'suppliers'
   | 'reports'
   | 'backups'
   | 'staff'
@@ -22,7 +24,7 @@ export function canAccessPage(role: StaffRole, page: AppPageId): boolean {
   if (role === 'developer') return true;
   if (role === 'admin') return page !== 'devtools';
   if (role === 'viewer') {
-    return ['dashboard', 'explorer', 'catalog', 'reports', 'backups'].includes(page);
+    return ['dashboard', 'explorer', 'catalog', 'clients', 'suppliers', 'reports', 'backups'].includes(page);
   }
   // data_entry
   return ['explorer', 'stock_in', 'stock_out'].includes(page);

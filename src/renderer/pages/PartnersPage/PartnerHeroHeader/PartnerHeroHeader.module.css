@@ -1,0 +1,27 @@
+.wrap {
+  display: flex; flex-direction: column; gap: 14px; padding: 18px;
+  background: var(--bg-surface); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+}
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.tBlock { display: flex; flex-direction: column; gap: 4px; }
+.tRow { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.hIc { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--sdn-lime-soft); color: var(--sdn-lime-text); }
+.title { margin: 0; font-size: var(--text-xl); color: var(--text-primary); line-height: 1.4; }
+.sub { margin: 0; font-size: var(--text-xs); color: var(--text-muted); line-height: 1.5; }
+.acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.tile { display: flex; align-items: center; gap: 11px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); min-width: 0; }
+.ic { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; }
+.lime .ic { background: var(--sdn-lime-soft); color: var(--sdn-lime-text); }
+.ok .ic { background: var(--status-ok-bg); color: var(--status-ok-text); }
+.warn .ic { background: var(--status-warn-bg); color: var(--status-warn-text); }
+.info .ic { background: var(--status-info-bg); color: var(--status-info-text); }
+
+.meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.lbl { font-size: 0.7rem; color: var(--text-muted); line-height: 1.4; }
+.val { font-size: var(--text-base); font-weight: 800; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hint { font-size: 0.68rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 1080px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

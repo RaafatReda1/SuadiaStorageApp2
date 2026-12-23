@@ -1,0 +1,40 @@
+import type { SmartFieldKey, SmartSheetEntity } from '../../shared/types/backup';
+
+export const ENTITY_OPTIONS: Array<{ id: SmartSheetEntity; label: string }> = [
+  { id: 'boards', label: 'الأصناف والألواح' },
+  { id: 'stock_in', label: 'حركة الوارد' },
+  { id: 'stock_out', label: 'حركة المنصرف' },
+  { id: 'clients', label: 'العملاء والمشاريع' },
+  { id: 'suppliers', label: 'الموردون' },
+  { id: 'colors', label: 'الألوان' },
+  { id: 'ignore', label: 'تجاهل الورقة' },
+];
+
+export const FIELD_OPTIONS: Array<{ id: SmartFieldKey | ''; label: string }> = [
+  { id: '', label: '— تجاهل العمود —' },
+  { id: 'skuCode', label: 'كود الصنف (SKU)' },
+  { id: 'name', label: 'الاسم / الصنف' },
+  { id: 'category', label: 'الفئة' },
+  { id: 'materialType', label: 'الخامة' },
+  { id: 'color', label: 'اللون / النقش' },
+  { id: 'supplier', label: 'المورد' },
+  { id: 'client', label: 'العميل / المشروع' },
+  { id: 'dimensions', label: 'المقاس كامل (L×W)' },
+  { id: 'lengthCm', label: 'الطول (سم)' },
+  { id: 'widthCm', label: 'العرض (سم)' },
+  { id: 'thicknessCm', label: 'السُمك (سم)' },
+  { id: 'qty', label: 'الكمية / الرصيد' },
+  { id: 'cost', label: 'التكلفة' },
+  { id: 'sellingPrice', label: 'سعر البيع' },
+  { id: 'price1d', label: 'سعر المتر 1D' },
+  { id: 'price2d', label: 'سعر المتر² 2D' },
+  { id: 'unitPrice', label: 'سعر الوحدة' },
+  { id: 'total', label: 'الإجمالي' },
+  { id: 'date', label: 'التاريخ' },
+  { id: 'invoiceNo', label: 'رقم الفاتورة / الأمر' },
+  { id: 'batchNumber', label: 'التشغيلة' },
+  { id: 'outType', label: 'نوع الصرف' },
+  { id: 'phone', label: 'الهاتف' },
+  { id: 'email', label: 'البريد' },
+  { id: 'notes', label: 'ملاحظات' },
+];

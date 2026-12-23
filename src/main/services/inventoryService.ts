@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { desc, eq } from 'drizzle-orm';
-import { getReadDb, getWriteDb, getWriteSqlite } from '../db/connection';
+import { getLiveDb, getReadDb, getWriteDb, getWriteSqlite } from '../db/connection';
 import {
   boardPieces,
   boards,
@@ -25,7 +25,9 @@ import type {
   CreateColorPayload,
   MaterialType,
   PatternType,
+  PieceShapeMeta,
   PieceStatus,
+  ShapeRect,
   StockStatus,
   Supplier,
 } from '../../shared/types/inventory';
@@ -38,6 +40,8 @@ import type {
   PricingSource,
   StockInRecord,
   StockOutRecord,
+  UpdateStockInPayload,
+  UpdateStockOutPayload,
 } from '../../shared/types/movements';
 import type { InquiryFilter, InquiryResult } from '../../shared/types/reports';
 
@@ -46,6 +50,15 @@ function computeStatus(wholeQty: number, partialCount: number, reorder: number):
   if (total <= 0) return 'نفذ';
   if (wholeQty <= reorder) return 'منخفض - اطلب';
   return 'متوفر';
+}
+
+function parseShapeMeta(raw: string | null): PieceShapeMeta | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as PieceShapeMeta;
+  } catch {
+    return null;
+  }
 }
 
 function mapPiece(row: typeof boardPieces.$inferSelect): BoardPiece {
@@ -62,6 +75,7 @@ function mapPiece(row: typeof boardPieces.$inferSelect): BoardPiece {
     parentPieceId: row.parentPieceId,
     batchNumber: row.batchNumber,
     notes: row.notes,
+    shapeMeta: parseShapeMeta(row.shapeJson),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -500,7 +514,7 @@ export function listStockIn(): StockInRecord[] {
   const rows = db.select().from(stockIn).orderBy(desc(stockIn.movementDate), desc(stockIn.id)).all();
   const boardMap = new Map(db.select().from(boards).all().map((b) => [b.id, b]));
   const supMap = new Map(db.select().from(suppliers).all().map((s) => [s.id, s.name]));
-  const staffMap = new Map(db.select().from(staff).all().map((u) => [u.id, u.fullName]));
+  const staffMap = new Map(getLiveDb().select().from(staff).all().map((u) => [u.id, u.fullName]));
 
   return rows.map((r) => {
     const b = boardMap.get(r.boardId);
@@ -629,7 +643,7 @@ export function listStockOut(): StockOutRecord[] {
   const rows = db.select().from(stockOut).orderBy(desc(stockOut.movementDate), desc(stockOut.id)).all();
   const boardMap = new Map(db.select().from(boards).all().map((b) => [b.id, b]));
   const cliMap = new Map(db.select().from(clients).all().map((c) => [c.id, c.name]));
-  const staffMap = new Map(db.select().from(staff).all().map((u) => [u.id, u.fullName]));
+  const staffMap = new Map(getLiveDb().select().from(staff).all().map((u) => [u.id, u.fullName]));
 
   return rows.map((r) => {
     const b = boardMap.get(r.boardId);
@@ -783,6 +797,30 @@ export function recordStockOut(
 
       const remainL = Number((sourceLength - cutL).toFixed(2));
       const remainW = Number((sourceWidth - cutW).toFixed(2));
+      const prevShape = sourcePieceRow ? parseShapeMeta(sourcePieceRow.shapeJson) : null;
+      const boardL = prevShape?.boardLengthCm ?? boardRow.lengthCm;
+      const boardW = prevShape?.boardWidthCm ?? boardRow.widthCm;
+      const baseX = prevShape?.pieceRect.x ?? 0;
+      const baseY = prevShape?.pieceRect.y ?? 0;
+      const cutGroupId = prevShape?.cutGroupId ?? `G-${Date.now().toString(36)}`;
+      const nextVoids: ShapeRect[] = [
+        ...(prevShape?.voids ?? []),
+        {
+          x: baseX,
+          y: baseY,
+          lengthCm: cutL,
+          widthCm: payload.cutMode === '1d' ? sourceWidth : cutW,
+          labelAr: 'فراغ مقصوص',
+        },
+      ];
+      const makeShapeJson = (x: number, y: number, l: number, w: number) =>
+        JSON.stringify({
+          boardLengthCm: boardL,
+          boardWidthCm: boardW,
+          pieceRect: { x, y, lengthCm: l, widthCm: w },
+          voids: nextVoids,
+          cutGroupId,
+        } satisfies PieceShapeMeta);
 
       if (payload.cutMode === '1d') {
         if (sourcePieceRow) {
@@ -801,6 +839,7 @@ export function recordStockOut(
                 remainingLengthCm: remainL,
                 isPartial: 1,
                 status: remainderStatus,
+                shapeJson: makeShapeJson(baseX + cutL, baseY, remainL, sourceWidth),
                 updatedAt: new Date().toISOString(),
               })
               .where(eq(boardPieces.id, sourcePieceRow.id))
@@ -827,6 +866,7 @@ export function recordStockOut(
                 status: remainderStatus,
                 parentPieceId: null,
                 notes: `متبقي من قص طولي ${cutL} سم`,
+                shapeJson: makeShapeJson(cutL, 0, remainL, sourceWidth),
               })
               .returning()
               .get();
@@ -836,12 +876,14 @@ export function recordStockOut(
       } else {
         // 2D guillotine cut: consumes source (whole or remnant) and produces up to 2 remnants
         const dir = payload.cutDirection ?? 'length_first';
-        const candidates: { l: number; w: number; note: string }[] = [];
+        const candidates: { l: number; w: number; x: number; y: number; note: string }[] = [];
         if (dir === 'length_first') {
           if (remainL > 0.1) {
             candidates.push({
               l: remainL,
               w: sourceWidth,
+              x: baseX + cutL,
+              y: baseY,
               note: `متبقي طولي من قص ثنائي ${cutL}×${cutW} سم`,
             });
           }
@@ -849,6 +891,8 @@ export function recordStockOut(
             candidates.push({
               l: cutL,
               w: remainW,
+              x: baseX,
+              y: baseY + cutW,
               note: `متبقي عرضي من قص ثنائي ${cutL}×${cutW} سم`,
             });
           }
@@ -857,6 +901,8 @@ export function recordStockOut(
             candidates.push({
               l: sourceLength,
               w: remainW,
+              x: baseX,
+              y: baseY + cutW,
               note: `متبقي عرضي كامل من قص ثنائي ${cutL}×${cutW} سم`,
             });
           }
@@ -864,6 +910,8 @@ export function recordStockOut(
             candidates.push({
               l: remainL,
               w: cutW,
+              x: baseX + cutL,
+              y: baseY,
               note: `متبقي طولي جانبي من قص ثنائي ${cutL}×${cutW} سم`,
             });
           }
@@ -901,10 +949,32 @@ export function recordStockOut(
               status: remainderStatus,
               parentPieceId,
               notes: c.note,
+              shapeJson: makeShapeJson(c.x, c.y, c.l, c.w),
             })
             .returning()
             .get();
           createdPieceIds.push(p.id);
+        }
+      }
+
+      if (prevShape?.cutGroupId) {
+        const siblings = db
+          .select()
+          .from(boardPieces)
+          .where(eq(boardPieces.boardId, boardRow.id))
+          .all();
+        for (const sib of siblings) {
+          if (sib.status !== 'partial' || sib.id === sourcePieceRow?.id) continue;
+          const sibShape = parseShapeMeta(sib.shapeJson);
+          if (sibShape?.cutGroupId === prevShape.cutGroupId) {
+            db.update(boardPieces)
+              .set({
+                shapeJson: JSON.stringify({ ...sibShape, voids: nextVoids }),
+                updatedAt: new Date().toISOString(),
+              })
+              .where(eq(boardPieces.id, sib.id))
+              .run();
+          }
         }
       }
 
@@ -957,4 +1027,294 @@ export function recordStockOut(
   }
   const allOut = listStockOut();
   return allOut.filter((r) => createdIds.includes(r.id));
+}
+
+export function updateStockIn(
+  payload: UpdateStockInPayload,
+  staffId: number,
+): StockInRecord {
+  const db = getWriteDb();
+  const sqlite = getWriteSqlite();
+
+  sqlite.transaction(() => {
+    const existing = db.select().from(stockIn).where(eq(stockIn.id, payload.id)).get();
+    if (!existing) throw new Error('حركة الوارد غير موجودة');
+
+    const oldBoard = db.select().from(boards).where(eq(boards.id, existing.boardId)).get();
+    if (!oldBoard) throw new Error('الصنف المرتبط غير موجود');
+
+    const nextBoardId = payload.boardId ?? existing.boardId;
+    const newBoard = nextBoardId === oldBoard.id
+      ? oldBoard
+      : db.select().from(boards).where(eq(boards.id, nextBoardId)).get();
+    if (!newBoard) throw new Error('الصنف الجديد المختار غير موجود');
+
+    let nextCode = existing.movementCode;
+    if (payload.movementCode !== undefined) {
+      const cleanCode = payload.movementCode.trim().toUpperCase();
+      if (!cleanCode) throw new Error('كود الحركة مطلوب');
+      if (cleanCode !== existing.movementCode) {
+        const dup = db.select().from(stockIn).where(eq(stockIn.movementCode, cleanCode)).get();
+        if (dup && dup.id !== existing.id) throw new Error('كود الحركة مستخدم بالفعل');
+        nextCode = cleanCode;
+      }
+    }
+
+    const newQty = payload.qty !== undefined ? Math.round(Number(payload.qty)) : existing.qty;
+    if (!Number.isFinite(newQty) || newQty <= 0) {
+      throw new Error('الكمية يجب أن تكون أكبر من صفر');
+    }
+
+    if (newBoard.id !== oldBoard.id) {
+      if (oldBoard.wholeQty < existing.qty) {
+        throw new Error(`لا يمكن نقل الحركة لأن رصيد (${oldBoard.name}) الحالي (${oldBoard.wholeQty}) أقل من كمية الوارد (${existing.qty})`);
+      }
+      db.update(boards).set({ wholeQty: oldBoard.wholeQty - existing.qty }).where(eq(boards.id, oldBoard.id)).run();
+      db.update(boards).set({ wholeQty: newBoard.wholeQty + newQty }).where(eq(boards.id, newBoard.id)).run();
+    } else {
+      const deltaQty = newQty - existing.qty;
+      const nextWhole = oldBoard.wholeQty + deltaQty;
+      if (nextWhole < 0) {
+        throw new Error(`لا يمكن تقليل الكمية لأن الرصيد المتوفر حالياً (${oldBoard.wholeQty}) أقل من الفرق المطلوب`);
+      }
+      if (deltaQty !== 0) {
+        db.update(boards).set({ wholeQty: nextWhole }).where(eq(boards.id, oldBoard.id)).run();
+      }
+    }
+
+    const newCost = payload.cost !== undefined ? Number(payload.cost) : existing.cost;
+    const newSell = payload.sellingPrice !== undefined ? Number(payload.sellingPrice) : existing.sellingPrice;
+    const newTotal = payload.totalCost !== undefined
+      ? Number(Number(payload.totalCost).toFixed(2))
+      : Number((newQty * newCost).toFixed(2));
+
+    db.update(stockIn)
+      .set({
+        movementCode: nextCode,
+        movementDate: payload.movementDate ?? existing.movementDate,
+        invoiceNumber: payload.invoiceNumber !== undefined ? (payload.invoiceNumber?.trim() || null) : existing.invoiceNumber,
+        boardId: newBoard.id,
+        supplierId: payload.supplierId !== undefined ? payload.supplierId : existing.supplierId,
+        qty: newQty,
+        cost: newCost,
+        sellingPrice: newSell,
+        pricePerMeter1d: payload.pricePerMeter1d !== undefined ? payload.pricePerMeter1d : existing.pricePerMeter1d,
+        pricePerSqm2d: payload.pricePerSqm2d !== undefined ? payload.pricePerSqm2d : existing.pricePerSqm2d,
+        totalCost: newTotal,
+        batchNumber: payload.batchNumber !== undefined ? (payload.batchNumber?.trim() || null) : existing.batchNumber,
+        notes: payload.notes !== undefined ? (payload.notes?.trim() || null) : existing.notes,
+      })
+      .where(eq(stockIn.id, existing.id))
+      .run();
+
+    writeAuditLog({
+      staffId,
+      action: 'stock_in_update',
+      entityType: 'stock_in',
+      entityId: existing.id,
+      summaryAr: `تعديل حركة وارد (${nextCode}) — ${newBoard.name} (${existing.qty} ← ${newQty})`,
+      payload: {
+        before: { movementCode: existing.movementCode, boardId: existing.boardId, qty: existing.qty, cost: existing.cost, totalCost: existing.totalCost, supplierId: existing.supplierId },
+        after: { movementCode: nextCode, boardId: newBoard.id, qty: newQty, cost: newCost, totalCost: newTotal, supplierId: payload.supplierId ?? existing.supplierId },
+      },
+    });
+  })();
+
+  const updated = listStockIn().find((r) => r.id === payload.id);
+  if (!updated) throw new Error('تعذر جلب حركة الوارد بعد التعديل');
+  return updated;
+}
+
+export function deleteStockIn(id: number, staffId: number): void {
+  const db = getWriteDb();
+  const sqlite = getWriteSqlite();
+
+  sqlite.transaction(() => {
+    const existing = db.select().from(stockIn).where(eq(stockIn.id, id)).get();
+    if (!existing) throw new Error('حركة الوارد غير موجودة');
+
+    const boardRow = db.select().from(boards).where(eq(boards.id, existing.boardId)).get();
+    if (boardRow) {
+      if (boardRow.wholeQty < existing.qty) {
+        throw new Error(`لا يمكن حذف حركة الوارد لأن الرصيد المتاح حالياً (${boardRow.wholeQty}) أقل من كمية الشحنة (${existing.qty})`);
+      }
+      db.update(boards).set({ wholeQty: boardRow.wholeQty - existing.qty }).where(eq(boards.id, boardRow.id)).run();
+    }
+
+    db.delete(stockIn).where(eq(stockIn.id, id)).run();
+    writeAuditLog({
+      staffId,
+      action: 'stock_in_delete',
+      entityType: 'stock_in',
+      entityId: id,
+      summaryAr: `حذف حركة وارد (${existing.movementCode}) — ${boardRow?.name ?? ''} (${existing.qty} لوح)`,
+    });
+  })();
+}
+
+export function updateStockOut(
+  payload: UpdateStockOutPayload,
+  staffId: number,
+): StockOutRecord {
+  const db = getWriteDb();
+  const sqlite = getWriteSqlite();
+
+  sqlite.transaction(() => {
+    const existing = db.select().from(stockOut).where(eq(stockOut.id, payload.id)).get();
+    if (!existing) throw new Error('حركة المنصرف غير موجودة');
+
+    const oldBoard = db.select().from(boards).where(eq(boards.id, existing.boardId)).get();
+    if (!oldBoard) throw new Error('الصنف المرتبط غير موجود');
+
+    const nextBoardId = existing.isPartial === 0 ? (payload.boardId ?? existing.boardId) : existing.boardId;
+    const newBoard = nextBoardId === oldBoard.id
+      ? oldBoard
+      : db.select().from(boards).where(eq(boards.id, nextBoardId)).get();
+    if (!newBoard) throw new Error('الصنف الجديد المختار غير موجود');
+
+    let nextCode = existing.movementCode;
+    if (payload.movementCode !== undefined) {
+      const cleanCode = payload.movementCode.trim().toUpperCase();
+      if (!cleanCode) throw new Error('كود الحركة مطلوب');
+      if (cleanCode !== existing.movementCode) {
+        const dup = db.select().from(stockOut).where(eq(stockOut.movementCode, cleanCode)).get();
+        if (dup && dup.id !== existing.id) throw new Error('كود الحركة مستخدم بالفعل');
+        nextCode = cleanCode;
+      }
+    }
+
+    let newQty = existing.qty;
+    let nextCutMode = existing.cutMode;
+    let nextCutL = existing.cutLengthCm;
+    let nextCutW = existing.cutWidthCm;
+
+    if (existing.isPartial === 0) {
+      const requested = payload.qty !== undefined ? Math.round(Number(payload.qty)) : existing.qty;
+      if (!Number.isFinite(requested) || requested <= 0) {
+        throw new Error('الكمية يجب أن تكون أكبر من صفر');
+      }
+      if (newBoard.id !== oldBoard.id) {
+        if (newBoard.wholeQty < requested) {
+          throw new Error(`رصيد (${newBoard.name}) المتاح (${newBoard.wholeQty}) أقل من الكمية المطلوبة (${requested})`);
+        }
+        db.update(boards).set({ wholeQty: oldBoard.wholeQty + existing.qty }).where(eq(boards.id, oldBoard.id)).run();
+        db.update(boards).set({ wholeQty: newBoard.wholeQty - requested }).where(eq(boards.id, newBoard.id)).run();
+      } else {
+        const deltaQty = requested - existing.qty;
+        const nextWhole = oldBoard.wholeQty - deltaQty;
+        if (nextWhole < 0) {
+          throw new Error(`الكمية المطلوبة أكبر من المتاح حالياً (${oldBoard.wholeQty} لوح إضافي غير متوفر)`);
+        }
+        if (deltaQty !== 0) {
+          db.update(boards).set({ wholeQty: nextWhole }).where(eq(boards.id, oldBoard.id)).run();
+        }
+      }
+      newQty = requested;
+    } else {
+      if (payload.cutMode) nextCutMode = payload.cutMode;
+      if (payload.cutLengthCm !== undefined) nextCutL = payload.cutLengthCm;
+      if (payload.cutWidthCm !== undefined) nextCutW = payload.cutWidthCm;
+      const area = oldBoard.lengthCm * oldBoard.widthCm;
+      if (area > 0 && nextCutL && nextCutW) {
+        newQty = Number(((nextCutL * nextCutW) / area).toFixed(3));
+      }
+    }
+
+    let newTotal = existing.totalPrice;
+    let newUnit = existing.unitPrice;
+    if (payload.totalPrice !== undefined) {
+      newTotal = Number(Number(payload.totalPrice).toFixed(2));
+      newUnit = newQty > 0 ? Number((newTotal / newQty).toFixed(2)) : newTotal;
+    } else if (payload.unitPrice !== undefined) {
+      newUnit = Number(Number(payload.unitPrice).toFixed(2));
+      newTotal = existing.isPartial === 1 ? newUnit : Number((newQty * newUnit).toFixed(2));
+    } else if (existing.isPartial === 0 && newQty !== existing.qty) {
+      newTotal = Number((newQty * existing.unitPrice).toFixed(2));
+    }
+
+    db.update(stockOut)
+      .set({
+        movementCode: nextCode,
+        movementDate: payload.movementDate ?? existing.movementDate,
+        invoiceOrWoNumber: payload.invoiceOrWoNumber !== undefined ? (payload.invoiceOrWoNumber?.trim() || null) : existing.invoiceOrWoNumber,
+        boardId: newBoard.id,
+        clientId: payload.clientId !== undefined ? payload.clientId : existing.clientId,
+        outType: payload.outType ?? existing.outType,
+        cutMode: nextCutMode,
+        cutLengthCm: nextCutL,
+        cutWidthCm: nextCutW,
+        qty: newQty,
+        unitPrice: newUnit,
+        totalPrice: newTotal,
+        notes: payload.notes !== undefined ? (payload.notes?.trim() || null) : existing.notes,
+      })
+      .where(eq(stockOut.id, existing.id))
+      .run();
+
+    writeAuditLog({
+      staffId,
+      action: 'stock_out_update',
+      entityType: 'stock_out',
+      entityId: existing.id,
+      summaryAr: `تعديل حركة منصرف (${nextCode}) — ${newBoard.name} (${existing.totalPrice} ← ${newTotal} ر.س)`,
+      payload: {
+        before: { movementCode: existing.movementCode, boardId: existing.boardId, qty: existing.qty, totalPrice: existing.totalPrice, clientId: existing.clientId },
+        after: { movementCode: nextCode, boardId: newBoard.id, qty: newQty, totalPrice: newTotal, clientId: payload.clientId ?? existing.clientId },
+      },
+    });
+  })();
+
+  const updated = listStockOut().find((r) => r.id === payload.id);
+  if (!updated) throw new Error('تعذر جلب حركة المنصرف بعد التعديل');
+  return updated;
+}
+
+export function deleteStockOut(id: number, staffId: number): void {
+  const db = getWriteDb();
+  const sqlite = getWriteSqlite();
+
+  sqlite.transaction(() => {
+    const existing = db.select().from(stockOut).where(eq(stockOut.id, id)).get();
+    if (!existing) throw new Error('حركة المنصرف غير موجودة');
+
+    const boardRow = db.select().from(boards).where(eq(boards.id, existing.boardId)).get();
+    if (existing.isPartial === 0) {
+      if (boardRow) {
+        db.update(boards).set({ wholeQty: boardRow.wholeQty + Math.round(existing.qty) }).where(eq(boards.id, boardRow.id)).run();
+      }
+    } else {
+      if (existing.createdPieceIdsJson) {
+        try {
+          const pieceIds = JSON.parse(existing.createdPieceIdsJson) as number[];
+          if (Array.isArray(pieceIds)) {
+            for (const pid of pieceIds) {
+              const piece = db.select().from(boardPieces).where(eq(boardPieces.id, pid)).get();
+              if (piece && piece.status !== 'consumed') {
+                db.delete(boardPieces).where(eq(boardPieces.id, pid)).run();
+              }
+            }
+          }
+        } catch {
+          // ignore malformed JSON
+        }
+      }
+      if (existing.sourcePieceId) {
+        db.update(boardPieces)
+          .set({ status: 'partial', updatedAt: new Date().toISOString() })
+          .where(eq(boardPieces.id, existing.sourcePieceId))
+          .run();
+      } else if (boardRow) {
+        db.update(boards).set({ wholeQty: boardRow.wholeQty + 1 }).where(eq(boards.id, boardRow.id)).run();
+      }
+    }
+
+    db.delete(stockOut).where(eq(stockOut.id, id)).run();
+    writeAuditLog({
+      staffId,
+      action: 'stock_out_delete',
+      entityType: 'stock_out',
+      entityId: id,
+      summaryAr: `حذف حركة منصرف (${existing.movementCode}) — ${boardRow?.name ?? ''}`,
+    });
+  })();
 }

@@ -1,40 +1,41 @@
-import { FileSpreadsheet, RefreshCw } from 'lucide-react';
-import { Button } from '../../components/common/Button/Button';
-import { Card } from '../../components/common/Card/Card';
+import { useState } from 'react';
+import type { AppErrorRow, AuditLogRow } from '../../../shared/types/api';
+import { useDevActions } from '../../hooks/useDevActions';
 import { useDevTools } from '../../hooks/useDevTools';
-import { formatDate } from '../../utils/formatDate';
+import type { ToastItem } from '../../hooks/useToast';
+import { AuditDetailModal } from './AuditDetailModal/AuditDetailModal';
+import { AuditLogPanel } from './AuditLogPanel/AuditLogPanel';
+import { DbOverviewPanel } from './DbOverviewPanel/DbOverviewPanel';
+import { DevHealthHeader } from './DevHealthHeader/DevHealthHeader';
+import { DevTabBar, type DevTabId } from './DevTabBar/DevTabBar';
+import { ErrorDetailModal } from './ErrorDetailModal/ErrorDetailModal';
+import { ErrorLogPanel } from './ErrorLogPanel/ErrorLogPanel';
+import { RuntimeSpecsPanel } from './RuntimeSpecsPanel/RuntimeSpecsPanel';
 import styles from './DevToolsPage.module.css';
 
 interface DevToolsPageProps {
-  reloadKey: number; onChanged: () => void; onToast: (msg: string, tone: 'ok' | 'err') => void;
+  reloadKey: number; onChanged: () => void;
+  onToast: (msg: string, tone: ToastItem['tone'], opts?: Omit<ToastItem, 'id' | 'tone' | 'message'>) => void;
 }
 
 export function DevToolsPage({ reloadKey, onChanged, onToast }: DevToolsPageProps) {
-  const { stats, logs, reload } = useDevTools(true, reloadKey);
-  const reimport = async () => {
-    try {
-      const res = await window.sdnApi.dev.importExcelFile({ useBundledTestFile: true, replaceExisting: true });
-      onToast(`تمت إعادة استيراد بيانات الاختبار (${res.boardsImported} صنف — ${res.totalWholeQty} لوح)`, 'ok');
-      onChanged(); void reload();
-    } catch (err) { onToast(err instanceof Error ? err.message : 'فشل الاستيراد', 'err'); }
-  };
+  const { stats, logs, errors, loading, reload } = useDevTools(true, reloadKey);
+  const act = useDevActions(onChanged, reload, onToast);
+  const [tab, setTab] = useState<DevTabId>('errors');
+  const [selErr, setSelErr] = useState<AppErrorRow | null>(null);
+  const [selLog, setSelLog] = useState<AuditLogRow | null>(null);
+  const openCount = errors.filter((e) => e.status === 'open').length;
+
   return (
     <div className={styles.page}>
-      <Card className={styles.info}>
-        <div className={styles.head}>
-          <h3 className={styles.h}>حالة قاعدة البيانات المحلية</h3>
-          <div className={styles.actions}>
-            <Button variant="secondary" size="sm" onClick={reimport}><FileSpreadsheet size={15} /> إعادة استيراد MainAppFormula.xlsx</Button>
-            <Button variant="ghost" size="sm" onClick={() => void reload()}><RefreshCw size={15} /></Button>
-          </div>
-        </div>
-        {stats && <div className={styles.meta}><span>المسار النشط: <code dir="ltr">{stats.activeDbPath}</code></span><span>مجلد النسخ: <code dir="ltr">{stats.defaultBackupsDir}</code></span></div>}
-        {stats && <div className={styles.counts}>{Object.entries(stats.tableCounts).map(([k, v]) => <div key={k} className={styles.chip}><strong>{k}</strong><span className="num">{v}</span></div>)}</div>}
-      </Card>
-      <Card className={styles.logs}>
-        <h3 className={styles.h}>سجل العمليات (Audit Logs)</h3>
-        {logs.map((l) => <div key={l.id} className={styles.logRow}><span>{l.summaryAr}</span><span className={styles.muted}>{l.staffName} • {formatDate(l.createdAt)}</span></div>)}
-      </Card>
+      <div data-tour="dev-health"><DevHealthHeader stats={stats} loading={loading} onRefresh={() => void reload()} onExport={() => void act.exportDiagnostics()} /></div>
+      <div data-tour="dev-tabs"><DevTabBar active={tab} onChange={setTab} openErrorCount={openCount} auditCount={logs.length} /></div>
+      {tab === 'errors' && <ErrorLogPanel errors={errors} onInspect={setSelErr} onResolve={(id) => void act.resolve(id)} onClearResolved={() => void act.clearResolved()} onSimulate={(s) => void act.simulate(s)} />}
+      {tab === 'audit' && <AuditLogPanel logs={logs} onInspect={setSelLog} />}
+      {tab === 'database' && <DbOverviewPanel stats={stats} busy={act.busy} onMaintenance={(a) => void act.runMaintenance(a)} onReimportTest={() => void act.runImport(true)} onImportCustom={() => void act.runImport(false)} onCopy={act.copy} onShowFolder={(p) => void window.sdnApi.system.showInFolder(p)} />}
+      {tab === 'runtime' && <RuntimeSpecsPanel stats={stats} />}
+      <ErrorDetailModal error={selErr} onClose={() => setSelErr(null)} onCopy={(t) => act.copy(t, 'تقرير الخطأ')} onResolve={(id) => void act.resolve(id)} />
+      <AuditDetailModal log={selLog} onClose={() => setSelLog(null)} onCopy={(t) => act.copy(t, 'بيانات JSON')} />
     </div>
   );
 }

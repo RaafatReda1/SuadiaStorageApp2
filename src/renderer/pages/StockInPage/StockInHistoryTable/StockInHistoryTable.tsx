@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { BoardWithStock } from '../../../../shared/types/inventory';
-import type { StockInRecord } from '../../../../shared/types/movements';
+import type { OperationTarget, StockInRecord } from '../../../../shared/types/movements';
 import { Badge } from '../../../components/common/Badge/Badge';
 import { Card } from '../../../components/common/Card/Card';
 import { Input } from '../../../components/common/Input/Input';
@@ -9,7 +9,7 @@ import { formatDate } from '../../../utils/formatDate';
 import { fuzzyMatchArabic } from '../../../utils/normalizeArabic';
 import styles from './StockInHistoryTable.module.css';
 
-export function StockInHistoryTable({ records, boards }: { records: StockInRecord[]; boards: BoardWithStock[] }) {
+export function StockInHistoryTable({ records, boards, onInspectOp }: { records: StockInRecord[]; boards: BoardWithStock[]; onInspectOp?: (op: OperationTarget) => void }) {
   const [q, setQ] = useState('');
   const boardMap = new Map(boards.map((b) => [b.id, b]));
   const rows = records.filter((r) => fuzzyMatchArabic(q, `${r.movementCode} ${r.boardName} ${r.supplierName} ${r.batchNumber ?? ''}`));
@@ -26,7 +26,7 @@ export function StockInHistoryTable({ records, boards }: { records: StockInRecor
           <tbody>
             {rows.map((r) => {
               const col = boardMap.get(r.boardId)?.color;
-              return <tr key={r.id}>
+              return <tr key={r.id} style={{ cursor: 'pointer' }} onClick={() => onInspectOp?.({ kind: 'in', record: r })} title="اضغط لمعاينة أو تعديل العملية">
                 <td><Badge tone="lime">{r.movementCode}</Badge></td>
                 <td>{formatDate(r.movementDate)}</td>
                 <td><div className={styles.item}><span className={styles.dot} style={{ background: col?.baseHex ?? '#ccc' }} /><strong>{r.boardName}</strong></div></td>

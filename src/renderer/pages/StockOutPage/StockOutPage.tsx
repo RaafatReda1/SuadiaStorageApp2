@@ -1,15 +1,15 @@
-import { Scissors } from 'lucide-react';
 import type { BoardWithStock, Client } from '../../../shared/types/inventory';
-import { Button } from '../../components/common/Button/Button';
+import type { OperationTarget } from '../../../shared/types/movements';
 import { Card } from '../../components/common/Card/Card';
 import { useStockOutFlow } from '../../hooks/useStockOutFlow';
 import { QuickWholeOutForm } from './QuickWholeOutForm/QuickWholeOutForm';
+import { StockOutHeroHeader } from './StockOutHeroHeader/StockOutHeroHeader';
 import { StockOutHistoryTable } from './StockOutHistoryTable/StockOutHistoryTable';
 import styles from './StockOutPage.module.css';
 
 interface StockOutPageProps {
   boards: BoardWithStock[]; clients: Client[]; readOnly: boolean; reloadKey: number;
-  onChanged: () => void; onOpenExplorer: () => void; onToast: (msg: string, tone: 'ok' | 'err') => void;
+  onChanged: () => void; onOpenExplorer: () => void; onToast: (msg: string, tone: 'ok' | 'err') => void; onInspectOp?: (op: OperationTarget) => void;
 }
 
 export function StockOutPage(p: StockOutPageProps) {
@@ -21,15 +21,9 @@ export function StockOutPage(p: StockOutPageProps) {
   };
   return (
     <div className={styles.page}>
-      <Card className={styles.banner}>
-        <div>
-          <h3 className={styles.h}>تريد قص جزء من لوح (1D أو 2D)؟</h3>
-          <p className={styles.p}>استخدم المخطط التفاعلي لاختيار اللوح أو الباقي ومعاينة القص لحظياً قبل التأكيد.</p>
-        </div>
-        <Button onClick={p.onOpenExplorer}><Scissors size={16} /> فتح استوديو القص المرئي</Button>
-      </Card>
-      <Card><QuickWholeOutForm boards={p.boards} clients={p.clients} {...f} readOnly={p.readOnly} onChanged={p.onChanged} onToast={p.onToast} onSubmit={handleSubmit} /></Card>
-      <StockOutHistoryTable records={f.records} />
+      <StockOutHeroHeader records={f.records} onOpenExplorer={p.onOpenExplorer} />
+      <div data-tour="stockout-form"><Card><QuickWholeOutForm boards={p.boards} clients={p.clients} {...f} readOnly={p.readOnly} onChanged={p.onChanged} onToast={p.onToast} onSubmit={handleSubmit} /></Card></div>
+      <StockOutHistoryTable records={f.records} onInspectOp={p.onInspectOp} />
     </div>
   );
 }

@@ -6,6 +6,7 @@ export interface StaffUser {
   fullName: string;
   role: StaffRole;
   isActive: boolean;
+  avatarData?: string | null;
   createdAt: string;
   credentialPassword?: string;
 }
@@ -20,6 +21,7 @@ export interface CreateStaffPayload {
   fullName: string;
   password: string;
   role: StaffRole;
+  avatarData?: string | null;
 }
 
 export interface UpdateStaffPayload {
@@ -29,4 +31,5 @@ export interface UpdateStaffPayload {
   password?: string;
   role?: StaffRole;
   isActive?: boolean;
+  avatarData?: string | null;
 }

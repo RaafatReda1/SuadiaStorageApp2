@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Lock, User } from 'lucide-react';
-import { Button } from '../../../components/common/Button/Button';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Eye, EyeOff } from 'lucide-react';
 import styles from './LoginForm.module.css';
 
 interface LoginFormProps {
@@ -15,23 +15,27 @@ export function LoginForm(p: LoginFormProps) {
     <form className={styles.form} onSubmit={p.onSubmit}>
       <label className={styles.field}>
         <span className={styles.label}>اسم المستخدم</span>
-        <div className={styles.ctrl} dir="ltr">
-          <User size={16} className={styles.ic} />
-          <input className={styles.input} value={p.username} onChange={(e) => p.onUsername(e.target.value)} placeholder="admin" required autoFocus />
-        </div>
+        <input className={styles.input} dir="ltr" value={p.username} onChange={(e) => p.onUsername(e.target.value)} placeholder="admin" required autoFocus />
       </label>
       <label className={styles.field}>
         <span className={styles.label}>كلمة المرور</span>
-        <div className={styles.ctrl} dir="ltr">
-          <Lock size={16} className={styles.ic} />
-          <input className={styles.input} type={showPass ? 'text' : 'password'} value={p.password} onChange={(e) => p.onPassword(e.target.value)} placeholder="••••••" required />
+        <div className={styles.passWrap} dir="ltr">
+          <input className={styles.passInput} type={showPass ? 'text' : 'password'} value={p.password} onChange={(e) => p.onPassword(e.target.value)} placeholder="••••••" required />
           <button type="button" className={styles.eye} onClick={() => setShowPass((v) => !v)} aria-label="إظهار أو إخفاء كلمة المرور">
             {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         </div>
       </label>
-      {p.error && <div className={styles.error}>{p.error}</div>}
-      <Button type="submit" size="lg" disabled={p.busy}>{p.busy ? 'جاري التحقق...' : 'تسجيل الدخول'}</Button>
+      <AnimatePresence>
+        {p.error && (
+          <motion.div className={styles.error} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            {p.error}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <motion.button type="submit" disabled={p.busy} className={styles.submit} whileTap={{ scale: 0.985 }}>
+        {p.busy ? 'جاري التحقق...' : 'تسجيل الدخول'}
+      </motion.button>
     </form>
   );
 }

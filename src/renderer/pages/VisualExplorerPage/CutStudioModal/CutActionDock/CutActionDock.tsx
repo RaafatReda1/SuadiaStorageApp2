@@ -5,6 +5,7 @@ import type { CutMode, OutType } from '../../../../../shared/types/movements';
 import type { CutPriceResult } from '../../../../utils/calcCutPrice';
 import { formatCompactCurrency } from '../../../../utils/formatCompactCurrency';
 import { Button } from '../../../../components/common/Button/Button';
+import { InfoTooltip } from '../../../../components/common/InfoTooltip/InfoTooltip';
 import { Input } from '../../../../components/common/Input/Input';
 import { SmartCombobox } from '../../../../components/common/SmartCombobox/SmartCombobox';
 import styles from './CutActionDock.module.css';
@@ -34,6 +35,7 @@ export function CutActionDock(p: CutActionDockProps) {
         <div className={styles.types}>
           <button type="button" className={`${styles.tBtn} ${p.outType === 'sale' ? styles.tOn : ''}`} onClick={() => p.onOutType('sale')}>بيع لعميل</button>
           <button type="button" className={`${styles.tBtn} ${p.outType === 'workshop' ? styles.tOn : ''}`} onClick={() => p.onOutType('workshop')}>صرف للورشة</button>
+          <InfoTooltip title="بيع لعميل أم صرف للورشة؟" body="بيع لعميل: فاتورة خارجية (INV). صرف للورشة: سحب للتصنيع الداخلي (WO). كلاهما يخصم من المخزون ويُسجّل ضمن إجمالي المنصرف." />
         </div>
         <SmartCombobox label="العميل / المشروع" value={p.clientId} onChange={p.onClient} placeholder="اختر عميلاً أو اكتب لإضافة جديد..." options={p.clients.map((c) => ({ value: String(c.id), label: c.name }))} onCreateNew={p.onNewClient} createLabel="إضافة عميل" />
         <button type="button" className={styles.moreBtn} onClick={() => setMore((m) => !m)}><ChevronDown size={14} className={more ? styles.rot : ''} /> تفاصيل إضافية (اختياري)</button>

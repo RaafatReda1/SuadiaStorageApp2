@@ -1,0 +1,44 @@
+.frame {
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  background: var(--bg-surface); overflow: hidden;
+}
+.scroll { max-height: 360px; overflow: auto; }
+.table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--text-xs); }
+
+.table thead th {
+  position: sticky; top: 0; z-index: 2; text-align: start; padding: 11px 12px;
+  background: var(--bg-surface-alt); border-bottom: 1px solid var(--border-strong);
+  color: var(--text-secondary); font-weight: 700; white-space: nowrap;
+}
+.table tbody td {
+  text-align: start; padding: 11px 12px; border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary); white-space: nowrap; vertical-align: middle;
+}
+.table tbody tr:last-child td { border-bottom: none; }
+.row { cursor: pointer; transition: background 0.14s ease; }
+.row:hover td { background: var(--bg-surface-alt); }
+.row:hover .eye { color: var(--sdn-lime-text); background: var(--sdn-lime-soft); border-color: color-mix(in srgb, var(--sdn-lime) 45%, transparent); }
+
+.cCenter { text-align: center !important; }
+.cEnd { text-align: end !important; }
+.cAct { width: 42px; text-align: center !important; }
+.bold { font-weight: 700; }
+.muted { color: var(--text-muted); }
+
+.code {
+  font-family: ui-monospace, monospace; font-size: 0.72rem; padding: 2px 7px;
+  border-radius: 5px; background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+}
+.item { display: flex; flex-direction: column; gap: 1px; line-height: 1.4; }
+.item small, .batch { display: block; font-size: 0.68rem; color: var(--text-muted); }
+.eye {
+  width: 26px; height: 26px; margin-inline: auto; border-radius: 6px;
+  display: grid; place-items: center; color: var(--text-muted);
+  border: 1px solid transparent; transition: all 0.15s ease;
+}
+
+.footRow td {
+  position: sticky; bottom: 0; z-index: 2; padding: 11px 12px; font-weight: 700;
+  background: var(--bg-surface-alt); border-top: 1px solid var(--border-strong); color: var(--text-primary);
+}
+.grand { color: var(--sdn-lime-text) !important; font-size: var(--text-sm); }

@@ -1,0 +1,24 @@
+.wrap { display: flex; flex-direction: column; gap: 18px; align-items: center; padding: 6px 4px 2px; }
+.stage { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+
+.frame {
+  width: 188px; height: 188px; border-radius: 50%; padding: 5px;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--av-accent) 45%, transparent), var(--bg-surface-alt));
+  border: 2px solid var(--av-accent);
+  box-shadow: 0 14px 36px -10px color-mix(in srgb, var(--av-accent) 55%, transparent);
+}
+.photo { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; background: var(--bg-surface-alt); }
+.emblemScale { transform: scale(1.65); display: grid; place-items: center; }
+
+.draftTag {
+  font-size: 0.72rem; font-weight: 700; padding: 3px 12px; border-radius: 999px;
+  background: var(--sdn-lime-soft); color: var(--sdn-lime-text);
+  border: 1px solid color-mix(in srgb, var(--sdn-lime) 45%, transparent);
+}
+.name { font-size: var(--text-lg); font-weight: 700; color: var(--text-primary); line-height: 1.4; }
+
+.actions {
+  width: 100%; display: flex; align-items: center; justify-content: center;
+  gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--border-subtle);
+}

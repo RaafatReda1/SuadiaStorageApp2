@@ -7,7 +7,12 @@ import type {
 import type {
   BackupManifest,
   BackupModeState,
+  BusinessImportMode,
   CreateBackupPayload,
+  DbImportPreview,
+  ExcelImportInspection,
+  SmartImportExecutionResult,
+  SmartSheetImportConfig,
 } from './backup';
 import type {
   BoardPiece,
@@ -18,6 +23,7 @@ import type {
   ColorSurface,
   CreateBoardPayload,
   CreateColorPayload,
+  CustomPatternDef,
   MaterialType,
   Supplier,
 } from './inventory';
@@ -27,15 +33,23 @@ import type {
   CreateStockOutPayload,
   StockInRecord,
   StockOutRecord,
+  UpdateStockInPayload,
+  UpdateStockOutPayload,
 } from './movements';
 import type {
+  ClientAnalyticsRow,
   DashboardSummary,
   ExportResult,
   InquiryFilter,
   InquiryResult,
   ReportFilter,
   ReportPayload,
+  SupplierAnalyticsRow,
 } from './reports';
+
+export type AppErrorSeverity = 'crash' | 'error' | 'warning';
+export type AppErrorSource = 'main' | 'renderer' | 'ipc' | 'react' | 'database';
+export type DbMaintenanceAction = 'integrity_check' | 'vacuum' | 'wal_checkpoint';
 
 export interface AuditLogRow {
   id: number;
@@ -45,7 +59,57 @@ export interface AuditLogRow {
   entityType: string;
   entityId: string | null;
   summaryAr: string;
+  payloadJson: string | null;
   createdAt: string;
+}
+
+export interface AppErrorRow {
+  id: number;
+  severity: AppErrorSeverity;
+  source: AppErrorSource;
+  code: string;
+  message: string;
+  stack: string | null;
+  contextJson: string | null;
+  occurrences: number;
+  status: 'open' | 'resolved';
+  lastSeenAt: string;
+  createdAt: string;
+}
+
+export interface ReportClientErrorPayload {
+  severity: AppErrorSeverity;
+  source: AppErrorSource;
+  code: string;
+  message: string;
+  stack?: string;
+  context?: unknown;
+}
+
+export interface DbMaintenanceResult {
+  action: DbMaintenanceAction;
+  ok: boolean;
+  durationMs: number;
+  messageAr: string;
+  details?: string;
+}
+
+export interface SystemRuntimeInfo {
+  appVersion: string;
+  electronVersion: string;
+  nodeVersion: string;
+  chromeVersion: string;
+  v8Version: string;
+  platform: string;
+  arch: string;
+  uptimeSec: number;
+  memoryRssMb: number;
+  memoryHeapUsedMb: number;
+  memoryHeapTotalMb: number;
+  dbSizeBytes: number;
+  walSizeBytes: number;
+  journalMode: string;
+  integrityOk: boolean;
 }
 
 export interface DevStats {
@@ -53,6 +117,13 @@ export interface DevStats {
   defaultBackupsDir: string;
   isBackupMode: boolean;
   tableCounts: Record<string, number>;
+  runtime: SystemRuntimeInfo;
+  errorCounts: {
+    openCrashes: number;
+    openErrors: number;
+    openWarnings: number;
+    resolvedTotal: number;
+  };
 }
 
 export interface ExcelImportResult {
@@ -75,6 +146,8 @@ export interface SdnApi {
     listStaff: () => Promise<StaffUser[]>;
     createStaff: (payload: CreateStaffPayload) => Promise<StaffUser>;
     updateStaff: (payload: UpdateStaffPayload) => Promise<StaffUser>;
+    pickAvatarImage: () => Promise<string | null>;
+    updateMyAvatar: (avatarData: string | null) => Promise<StaffUser>;
   };
   dashboard: {
     getSummary: () => Promise<DashboardSummary>;
@@ -95,6 +168,10 @@ export interface SdnApi {
     createCategory: (name: string, materialType: MaterialType) => Promise<Category>;
     listColors: () => Promise<ColorSurface[]>;
     createColor: (payload: CreateColorPayload) => Promise<ColorSurface>;
+    listCustomPatterns: () => Promise<CustomPatternDef[]>;
+    saveCustomPattern: (
+      pattern: Omit<CustomPatternDef, 'id'> & { id?: string },
+    ) => Promise<CustomPatternDef[]>;
     pickSwatchImage: () => Promise<string | null>;
     listSuppliers: () => Promise<Supplier[]>;
     createSupplier: (data: {
@@ -116,13 +193,27 @@ export interface SdnApi {
   movements: {
     listStockIn: () => Promise<StockInRecord[]>;
     recordStockIn: (payload: CreateStockInPayload) => Promise<StockInRecord>;
+    updateStockIn: (payload: UpdateStockInPayload) => Promise<StockInRecord>;
+    deleteStockIn: (id: number) => Promise<void>;
     listStockOut: () => Promise<StockOutRecord[]>;
     recordStockOut: (payload: CreateStockOutPayload) => Promise<StockOutRecord[]>;
+    updateStockOut: (payload: UpdateStockOutPayload) => Promise<StockOutRecord>;
+    deleteStockOut: (id: number) => Promise<void>;
   };
   reports: {
     preview: (filter: ReportFilter) => Promise<ReportPayload>;
     exportExcel: (filter: ReportFilter) => Promise<ExportResult>;
     exportPdf: (filter: ReportFilter) => Promise<ExportResult>;
+  };
+  partners: {
+    getClientAnalytics: (filter?: {
+      fromDate?: string;
+      toDate?: string;
+    }) => Promise<ClientAnalyticsRow[]>;
+    getSupplierAnalytics: (filter?: {
+      fromDate?: string;
+      toDate?: string;
+    }) => Promise<SupplierAnalyticsRow[]>;
   };
   backups: {
     getDefaultPath: () => Promise<string>;
@@ -132,10 +223,32 @@ export interface SdnApi {
     openPreview: (folderPath: string) => Promise<BackupModeState>;
     closePreview: () => Promise<BackupModeState>;
     getState: () => Promise<BackupModeState>;
+    pickBusinessDbSource: (kind: 'folder' | 'file') => Promise<DbImportPreview | null>;
+    executeBusinessDbImport: (payload: {
+      sourcePath: string;
+      mode: BusinessImportMode;
+    }) => Promise<SmartImportExecutionResult>;
+    pickSmartExcelFile: () => Promise<ExcelImportInspection | null>;
+    executeSmartExcelImport: (payload: {
+      sourcePath: string;
+      mode: BusinessImportMode;
+      sheets: SmartSheetImportConfig[];
+    }) => Promise<SmartImportExecutionResult>;
   };
   dev: {
     getStats: () => Promise<DevStats>;
     listAuditLogs: () => Promise<AuditLogRow[]>;
+    listErrors: () => Promise<AppErrorRow[]>;
+    reportClientError: (payload: ReportClientErrorPayload) => Promise<void>;
+    resolveError: (id: number) => Promise<void>;
+    clearResolvedErrors: () => Promise<number>;
+    runMaintenance: (action: DbMaintenanceAction) => Promise<DbMaintenanceResult>;
+    exportDiagnostics: () => Promise<{
+      filePath: string;
+      errorCount: number;
+      auditCount: number;
+    }>;
+    simulateTestError: (severity: AppErrorSeverity) => Promise<AppErrorRow>;
     importExcelFile: (options?: {
       useBundledTestFile?: boolean;
       replaceExisting?: boolean;

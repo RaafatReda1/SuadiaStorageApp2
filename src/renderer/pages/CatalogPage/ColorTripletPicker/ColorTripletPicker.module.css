@@ -1,0 +1,31 @@
+.wrap { display: flex; flex-direction: column; gap: 9px; }
+.heading { font-size: var(--text-xs); font-weight: 600; color: var(--text-secondary); }
+
+.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.slot {
+  display: flex; align-items: center; gap: 9px; padding: 8px 10px; text-align: start; cursor: pointer;
+  border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt); color: var(--text-primary);
+}
+.slot:hover { border-color: var(--border-strong); }
+.active { border-color: var(--sdn-lime); background: color-mix(in srgb, var(--sdn-lime) 10%, var(--bg-surface)); }
+
+.dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.35); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); flex-shrink: 0; }
+.meta { display: flex; flex-direction: column; min-width: 0; }
+.meta strong { font-size: 0.72rem; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta code { font-family: ui-monospace, monospace; font-size: 0.66rem; color: var(--text-muted); }
+
+.palette { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 9px 10px; border-radius: var(--radius-sm); background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); }
+.chip { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.28); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); cursor: pointer; padding: 0; transition: transform 0.14s; }
+.chip:hover { transform: scale(1.14); }
+.chipActive { box-shadow: 0 0 0 2px var(--sdn-lime); transform: scale(1.12); }
+
+.wheel {
+  margin-inline-start: auto; display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 10px; border-radius: 999px; cursor: pointer; font-size: 0.7rem; font-weight: 700;
+  border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--text-primary);
+}
+.wheel:hover { border-color: var(--sdn-lime); color: var(--sdn-lime-text); }
+.hidden { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+
+@media (max-width: 720px) { .slots { grid-template-columns: 1fr; } }

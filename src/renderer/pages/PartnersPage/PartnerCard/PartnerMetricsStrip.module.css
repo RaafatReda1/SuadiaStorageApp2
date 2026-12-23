@@ -1,0 +1,47 @@
+.wrap {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 13px;
+  border-radius: var(--radius-sm); background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+}
+
+.hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.totalCol { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: start; }
+.lbl { font-size: 0.7rem; color: var(--text-muted); font-weight: 500; line-height: 1.4; }
+.totalVal {
+  font-size: 1.3rem; font-weight: 800; color: var(--text-primary);
+  line-height: 1.25; text-align: start;
+}
+
+.pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sharePill, .marginPill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+  border-radius: 999px; font-size: 0.69rem; font-weight: 700; white-space: nowrap;
+}
+.sharePill { background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+.marginPill { background: var(--status-ok-bg); color: var(--status-ok-text); }
+
+.track {
+  width: 100%; height: 4px; border-radius: 999px;
+  background: var(--border-subtle); overflow: hidden;
+}
+.fill {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, var(--sdn-lime), #55c57a);
+  transition: width 0.35s ease;
+}
+
+.stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: 9px; border-top: 1px solid var(--border-subtle); gap: 8px;
+}
+.stat {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: start;
+  padding-inline-end: 8px; border-inline-end: 1px solid var(--border-subtle);
+}
+.stat:last-child { padding-inline-end: 0; border-inline-end: none; }
+.stat strong {
+  font-size: 0.88rem; font-weight: 700; color: var(--text-primary);
+  text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stat small { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); }
+.okVal { color: var(--status-ok-text) !important; }

@@ -1,6 +1,6 @@
 export type MaterialType = 'marble' | 'wood' | 'other';
 
-export type PatternType =
+export type BuiltInPatternType =
   | 'solid'
   | 'linear_grain'
   | 'light_veins'
@@ -9,6 +9,37 @@ export type PatternType =
   | 'quartz'
   | 'dual_core'
   | 'custom_image';
+
+export type PatternType = BuiltInPatternType | (string & {});
+
+export type CustomPatternBaseStyle =
+  | 'diagonal_veins'
+  | 'wavy_veins'
+  | 'calacatta_crack'
+  | 'cloudy_onyx'
+  | 'travertine_bands'
+  | 'terrazzo'
+  | 'wood_rings'
+  | 'fluted_slats'
+  | 'herringbone'
+  | 'chevron'
+  | 'stripes'
+  | 'dual_band'
+  | 'crosshatch'
+  | 'diamond_grid'
+  | 'hexagon'
+  | 'brick_bond'
+  | 'quartz_sparkle'
+  | 'dots';
+
+export interface CustomPatternDef {
+  id: string;
+  nameAr: string;
+  baseStyle: CustomPatternBaseStyle;
+  angleDeg: number;
+  density: 1 | 2 | 3;
+  intensity: number;
+}
 
 export type StockStatus = 'متوفر' | 'منخفض - اطلب' | 'نفذ';
 export type PieceStatus = 'partial' | 'consumed' | 'scrap';
@@ -73,6 +104,22 @@ export interface BoardCatalogItem {
   createdAt: string;
 }
 
+export interface ShapeRect {
+  x: number;
+  y: number;
+  lengthCm: number;
+  widthCm: number;
+  labelAr?: string;
+}
+
+export interface PieceShapeMeta {
+  boardLengthCm: number;
+  boardWidthCm: number;
+  pieceRect: ShapeRect;
+  voids: ShapeRect[];
+  cutGroupId?: string;
+}
+
 export interface BoardPiece {
   id: number;
   boardId: number;
@@ -86,6 +133,7 @@ export interface BoardPiece {
   parentPieceId: number | null;
   batchNumber: string | null;
   notes: string | null;
+  shapeMeta?: PieceShapeMeta | null;
   createdAt: string;
   updatedAt: string;
 }

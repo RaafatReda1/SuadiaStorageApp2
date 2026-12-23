@@ -1,0 +1,22 @@
+.foot {
+  display: flex; align-items: center; gap: 10px; padding: 10px;
+  border-radius: 12px; background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08); margin-top: auto; flex-shrink: 0;
+}
+.footC { justify-content: center; padding: 8px 4px; background: transparent; border-color: transparent; }
+
+.meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.name {
+  font-size: 0.8rem; font-weight: 700; color: #f4f6f3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35;
+}
+.sub { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.role { font-size: 0.68rem; color: rgba(244, 246, 243, 0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live {
+  display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+  font-size: 0.63rem; font-weight: 600; color: #6ee7b7;
+}
+.live i {
+  width: 6px; height: 6px; border-radius: 50%; background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+}

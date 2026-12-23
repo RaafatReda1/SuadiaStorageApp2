@@ -1,0 +1,44 @@
+.wrap { display: flex; flex-direction: column; gap: 13px; }
+.topRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.code {
+  font-family: ui-monospace, monospace; font-size: 0.75rem; padding: 2px 8px;
+  border-radius: 6px; background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); color: var(--text-primary);
+}
+.date { margin-inline-start: auto; font-size: var(--text-xs); color: var(--text-muted); }
+
+.actor {
+  display: flex; align-items: center; gap: 10px; padding: 10px 13px; border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--sdn-lime) 10%, var(--bg-surface-alt));
+  border: 1px solid color-mix(in srgb, var(--sdn-lime) 38%, transparent);
+}
+.aIc { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--sdn-lime-soft); color: var(--sdn-lime-text); flex-shrink: 0; }
+.aLbl { display: block; font-size: 0.67rem; color: var(--text-muted); }
+.actor strong { font-size: var(--text-sm); color: var(--text-primary); }
+.aTime { margin-inline-start: auto; font-size: 0.7rem; color: var(--text-muted); }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.cell {
+  display: flex; flex-direction: column; gap: 3px; padding: 10px 12px;
+  border-radius: 9px; background: var(--bg-surface-alt); border: 1px solid var(--border-subtle);
+  font-size: var(--text-xs); text-align: start;
+}
+.cell span { font-size: 0.67rem; color: var(--text-muted); }
+.cell strong { font-size: var(--text-sm); color: var(--text-primary); text-align: start; }
+.cell code { font-family: ui-monospace, monospace; font-size: 0.68rem; color: var(--text-muted); }
+.val { color: var(--sdn-lime-text) !important; font-size: var(--text-base) !important; }
+
+.notes {
+  padding: 10px 12px; border-radius: 9px; background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle); font-size: var(--text-xs); color: var(--text-secondary); line-height: 1.55;
+}
+.notes span { font-weight: 700; color: var(--text-primary); }
+
+.foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding-top: 10px; border-top: 1px solid var(--border-subtle);
+}
+.rightBtns { display: flex; gap: 8px; margin-inline-start: auto; }
+.delBtn { color: var(--status-err-text) !important; }
+.delRow { display: flex; align-items: center; gap: 8px; font-size: var(--text-xs); color: var(--status-err-text); font-weight: 600; }
+
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }

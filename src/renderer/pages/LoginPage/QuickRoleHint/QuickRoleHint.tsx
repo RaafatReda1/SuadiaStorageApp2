@@ -10,17 +10,13 @@ const DEMO_ACCOUNTS = [
 export function QuickRoleHint({ onPick }: { onPick: (u: string, p: string) => void }) {
   return (
     <div className={styles.wrap}>
-      <span className={styles.label}>حسابات تجريبية جاهزة:</span>
-      <div className={styles.grid}>
-        {DEMO_ACCOUNTS.map((a) => (
-          <button
-            key={a.u}
-            type="button"
-            className={styles.chip}
-            onClick={() => onPick(a.u, a.p)}
-          >
-            {a.label} ({a.u})
-          </button>
+      <span className={styles.label}>تجربة سريعة:</span>
+      <div className={styles.links}>
+        {DEMO_ACCOUNTS.map((a, i) => (
+          <span key={a.u} className={styles.item}>
+            <button type="button" className={styles.btn} onClick={() => onPick(a.u, a.p)}>{a.label}</button>
+            {i < DEMO_ACCOUNTS.length - 1 && <i className={styles.dot}>•</i>}
+          </span>
         ))}
       </div>
     </div>

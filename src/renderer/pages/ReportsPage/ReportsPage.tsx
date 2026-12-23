@@ -1,4 +1,4 @@
-import type { Category } from '../../../shared/types/inventory';
+import type { BoardWithStock, Category, Client, Supplier } from '../../../shared/types/inventory';
 import { Card } from '../../components/common/Card/Card';
 import type { ToastItem } from '../../hooks/useToast';
 import { useReports } from '../../hooks/useReports';
@@ -10,12 +10,12 @@ import { ReportTypeCards } from './ReportTypeCards/ReportTypeCards';
 import styles from './ReportsPage.module.css';
 
 interface ReportsPageProps {
-  categories: Category[];
+  boards: BoardWithStock[]; suppliers: Supplier[]; clients: Client[]; categories: Category[];
   reloadKey: number;
   onToast: (msg: string, tone: ToastItem['tone'], opts?: Omit<ToastItem, 'id' | 'tone' | 'message'>) => void;
 }
 
-export function ReportsPage({ categories, reloadKey, onToast }: ReportsPageProps) {
+export function ReportsPage({ boards, suppliers, clients, categories, reloadKey, onToast }: ReportsPageProps) {
   const r = useReports(reloadKey);
   const notifySaved = (label: string, filePath: string) => {
     const fileName = filePath.split(/[\\/]/).pop() ?? filePath;
@@ -35,11 +35,11 @@ export function ReportsPage({ categories, reloadKey, onToast }: ReportsPageProps
   };
   return (
     <div className={styles.page}>
-      <ReportTypeCards value={r.reportType} onChange={r.setReportType} />
-      <Card className={styles.controls}>
-        <ReportFilterPanel categories={categories} {...r} onClear={r.clearFilters} />
+      <div data-tour="reports-types"><ReportTypeCards value={r.reportType} onChange={r.setReportType} /></div>
+      <div data-tour="reports-filters"><Card className={styles.controls}>
+        <ReportFilterPanel boards={boards} suppliers={suppliers} clients={clients} categories={categories} previewRows={r.preview?.rows} {...r} onClear={r.clearFilters} />
         <ExportActions busy={r.exporting} onExcel={runExcel} onPdf={runPdf} />
-      </Card>
+      </Card></div>
       {r.preview && <ReportKpiStrip kpis={r.preview.kpis} />}
       <ReportPreviewTable report={r.preview} />
     </div>

@@ -13,7 +13,8 @@ import { FuseV1Options, FuseVersion } from '@electron/fuses';
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
-    extraResource: ['MainAppFormula..xlsx'],
+    icon: path.resolve(process.cwd(), 'assets', 'icon'),
+    extraResource: ['MainAppFormula..xlsx', 'assets/icon.ico', 'assets/icon.png'],
   },
   rebuildConfig: {
     ignoreModules: ['better-sqlite3'],
@@ -29,7 +30,9 @@ const config: ForgeConfig = {
     },
   },
   makers: [
-    new MakerSquirrel({}),
+    new MakerSquirrel({
+      setupIcon: path.resolve(process.cwd(), 'assets', 'icon.ico'),
+    }),
     new MakerZIP({}, ['darwin']),
     new MakerRpm({}),
     new MakerDeb({}),

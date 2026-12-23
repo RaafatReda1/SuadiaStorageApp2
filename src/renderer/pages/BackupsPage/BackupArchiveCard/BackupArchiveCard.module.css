@@ -1,0 +1,23 @@
+.card {
+  display: flex; flex-direction: column; gap: 10px; padding: 13px 14px;
+  border-radius: var(--radius-sm); background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle); border-inline-start: 3px solid var(--sdn-lime);
+}
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.ident { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ic { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--sdn-lime-soft); color: var(--sdn-lime-text); flex-shrink: 0; }
+.names { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.name { font-size: var(--text-sm); font-weight: 700; color: var(--text-primary); }
+.meta { font-size: 0.7rem; color: var(--text-muted); }
+.notes { margin: 0; font-size: 0.74rem; color: var(--text-secondary); line-height: 1.5; }
+
+.counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.counts span {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 5px 6px; border-radius: 6px; background: var(--bg-surface);
+  border: 1px solid var(--border-subtle); font-size: 0.7rem; color: var(--text-secondary);
+}
+.counts strong { color: var(--text-primary); }
+
+.foot { display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border-subtle); }
+.previewBtn { flex: 1; justify-content: center; }

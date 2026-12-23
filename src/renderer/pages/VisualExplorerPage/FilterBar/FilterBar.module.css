@@ -1,16 +1,30 @@
 .bar {
-  display: grid;
-  grid-template-columns: 1.5fr repeat(5, 1fr) auto;
-  gap: 10px;
-  align-items: end;
-  padding: 14px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  display: flex; flex-direction: column; gap: 10px; padding: 13px 14px;
+  background: var(--bg-surface); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
 }
-
-.clear { height: 40px; }
-
-@media (max-width: 1240px) {
-  .bar { grid-template-columns: repeat(3, 1fr); }
+.topRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sWrap { position: relative; flex: 1; min-width: 240px; display: flex; align-items: center; }
+.sIc { position: absolute; inset-inline-start: 11px; color: var(--text-muted); pointer-events: none; }
+.sIn {
+  width: 100%; height: 38px; padding-inline-start: 34px; padding-inline-end: 28px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt); color: var(--text-primary); font-size: var(--text-xs);
 }
+.sIn:focus { outline: none; border-color: var(--sdn-lime); }
+.sClr { position: absolute; inset-inline-end: 7px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; display: grid; place-items: center; }
+
+.ctrl, .ctrlNum {
+  height: 38px; padding: 0 10px; border-radius: var(--radius-sm); font-size: var(--text-xs);
+  border: 1px solid var(--border-subtle); background: var(--bg-surface-alt); color: var(--text-primary);
+}
+.ctrlNum { width: 120px; }
+.clear { height: 38px; }
+
+.kindRow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pill {
+  height: 29px; padding: 0 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--border-subtle); background: var(--bg-surface-alt); color: var(--text-secondary);
+}
+.pill:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.pAct { background: var(--sdn-lime-soft); border-color: var(--sdn-lime); color: var(--sdn-lime-text); }

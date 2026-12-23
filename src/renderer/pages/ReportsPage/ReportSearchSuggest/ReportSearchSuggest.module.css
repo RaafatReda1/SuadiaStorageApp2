@@ -1,0 +1,40 @@
+.wrap { position: relative; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.label { font-size: var(--text-xs); font-weight: 600; color: var(--text-secondary); }
+.box { position: relative; display: flex; align-items: center; }
+.sIc { position: absolute; inset-inline-start: 10px; color: var(--text-muted); pointer-events: none; }
+.clear { position: absolute; inset-inline-end: 7px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; display: grid; place-items: center; padding: 3px; }
+.clear:hover { color: var(--text-primary); }
+
+.input {
+  width: 100%; height: 40px; padding-block: 0; padding-inline: 32px 28px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt); color: var(--text-primary); font-size: var(--text-sm);
+}
+.input:focus { outline: none; border-color: var(--sdn-lime); background: var(--bg-surface); }
+
+.menu {
+  position: absolute; inset-block-start: calc(100% + 6px); inset-inline-start: 0;
+  width: min(380px, 90vw); max-height: 290px; overflow-y: auto; z-index: 60;
+  display: flex; flex-direction: column; gap: 2px; padding: 6px;
+  border-radius: var(--radius-md); background: var(--bg-surface);
+  border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg);
+}
+.hint, .empty { padding: 6px 8px; font-size: 0.7rem; color: var(--text-muted); }
+
+.item {
+  width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 9px;
+  border: none; border-radius: 7px; background: transparent; color: var(--text-primary);
+  text-align: start; cursor: pointer;
+}
+.item:hover, .active { background: var(--bg-surface-hover); }
+.texts { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lbl { font-size: var(--text-xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { font-size: 0.68rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.kind { padding: 2px 7px; border-radius: 999px; font-size: 0.65rem; font-weight: 700; flex-shrink: 0; }
+.board { background: var(--sdn-lime-soft); color: var(--sdn-lime-text); }
+.supplier { background: var(--status-warn-bg); color: var(--status-warn-text); }
+.client { background: var(--status-info-bg); color: var(--status-info-text); }
+.category { background: var(--bg-surface-alt); color: var(--text-secondary); }
+.color { background: var(--status-ok-bg); color: var(--status-ok-text); }
+.code { background: var(--bg-surface-alt); color: var(--text-primary); }

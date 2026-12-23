@@ -1,7 +1,9 @@
 import type { BoardWithStock } from '../../../../shared/types/inventory';
 import { Badge } from '../../../components/common/Badge/Badge';
 import { Card } from '../../../components/common/Card/Card';
+import { InfoTooltip } from '../../../components/common/InfoTooltip/InfoTooltip';
 import { SurfaceSwatch } from '../../../components/common/SurfaceSwatch/SurfaceSwatch';
+import { CARD_HELP } from '../../../utils/dashboardHelpTexts';
 import styles from './LowStockAlerts.module.css';
 
 interface LowStockAlertsProps {
@@ -12,7 +14,7 @@ interface LowStockAlertsProps {
 export function LowStockAlerts({ boards, onInspect }: LowStockAlertsProps) {
   return (
     <Card className={styles.card}>
-      <h3 className={styles.title}>تنبيهات إعادة الطلب ({boards.length})</h3>
+      <div className={styles.titleRow}><h3 className={styles.title}>تنبيهات إعادة الطلب ({boards.length})</h3><InfoTooltip {...CARD_HELP.lowStockAlerts} /></div>
       {boards.length === 0 ? (
         <p className={styles.ok}>جميع الأصناف فوق حد إعادة الطلب.</p>
       ) : (

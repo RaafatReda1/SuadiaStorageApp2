@@ -14,15 +14,15 @@ interface LoginCardProps {
 export function LoginCard(props: LoginCardProps) {
   return (
     <motion.div
-      className={styles.card}
-      initial={{ opacity: 0, y: 18, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      className={styles.wrap}
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={motionTokens.spring.gentle}
     >
-      <div className={styles.accent} />
+      <div className={styles.mobileLogo}><SdnLogo size="md" /></div>
       <div className={styles.head}>
-        <SdnLogo size="lg" />
-        <p className={styles.sub}>نظام إدارة مخزون ألواح الرخام والخشب</p>
+        <h1 className={styles.title}>تسجيل الدخول</h1>
+        <p className={styles.sub}>أدخل بيانات حسابك للمتابعة</p>
       </div>
       <LoginForm {...props} />
       <QuickRoleHint onPick={props.onQuickFill} />

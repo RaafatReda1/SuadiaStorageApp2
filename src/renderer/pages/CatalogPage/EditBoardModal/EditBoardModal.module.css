@@ -1,0 +1,19 @@
+.form { display: flex; flex-direction: column; gap: 12px; }
+.preview { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: var(--radius-sm); background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); }
+.marginTag { font-size: var(--text-xs); color: var(--text-secondary); align-self: flex-end; }
+.ok { color: var(--status-ok-text); }
+.err { color: var(--status-err-text); }
+
+.skuWrap { position: relative; }
+.wand {
+  position: absolute; top: 30px; inset-inline-end: 6px; width: 28px; height: 28px;
+  border-radius: 7px; border: 1px solid var(--border-subtle); background: var(--bg-surface-alt);
+  color: var(--sdn-lime-text); display: grid; place-items: center; cursor: pointer;
+}
+.wand:hover { background: var(--sdn-lime-soft); border-color: var(--sdn-lime); }
+
+.row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.row4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border-subtle); }
+
+@media (max-width: 780px) { .row3, .row4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

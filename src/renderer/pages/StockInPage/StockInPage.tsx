@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { BoardWithStock, Category, Supplier } from '../../../shared/types/inventory';
+import type { OperationTarget } from '../../../shared/types/movements';
 import { Button } from '../../components/common/Button/Button';
 import { Card } from '../../components/common/Card/Card';
 import { QuickCategoryModal } from '../../components/modals/QuickCategoryModal';
@@ -17,7 +18,7 @@ import styles from './StockInPage.module.css';
 
 interface StockInPageProps {
   boards: BoardWithStock[]; categories: Category[]; suppliers: Supplier[];
-  readOnly: boolean; reloadKey: number; onChanged: () => void; onToast: (msg: string, tone: 'ok' | 'err') => void;
+  readOnly: boolean; reloadKey: number; onChanged: () => void; onToast: (msg: string, tone: 'ok' | 'err') => void; onInspectOp?: (op: OperationTarget) => void;
 }
 
 export function StockInPage(p: StockInPageProps) {
@@ -27,7 +28,7 @@ export function StockInPage(p: StockInPageProps) {
   const submit = async (e: React.FormEvent) => { e.preventDefault(); try { await f.submit(); } catch (err) { p.onToast(err instanceof Error ? err.message : 'فشل تسجيل الوارد', 'err'); } };
   return (
     <div className={styles.page}>
-      <Card><form className={styles.form} onSubmit={submit}>
+      <div data-tour="stockin-form"><Card><form className={styles.form} onSubmit={submit}>
         <BoardModeToggle mode={f.mode} onChange={f.setMode} />
         {f.mode === 'existing' ? (
           <BoardPredictorInput boards={p.boards} selectedId={f.boardId} onSelect={f.selectExistingBoard} onClear={() => f.setBoardId('')} onCreateNew={(t) => f.startNewBoard(t, p.boards)} />
@@ -35,8 +36,8 @@ export function StockInPage(p: StockInPageProps) {
         <PricingFields {...f} />
         <ShipmentMeta suppliers={p.suppliers} {...f} onNewSupplier={(t) => setSupModal(t)} onSuggestInvoice={() => f.setInvoiceNumber(suggestNextInvoice(f.records))} onSuggestBatch={() => f.setBatchNumber(suggestNextBatch(f.records))} />
         <Button type="submit" size="lg" disabled={p.readOnly || f.submitting}>{f.submitting ? 'جاري الحفظ...' : 'تسجيل الوارد وإضافة للمخزون'}</Button>
-      </form></Card>
-      <StockInHistoryTable records={f.records} boards={p.boards} />
+      </form></Card></div>
+      <div data-tour="stockin-history"><StockInHistoryTable records={f.records} boards={p.boards} onInspectOp={p.onInspectOp} /></div>
       <QuickSupplierModal open={supModal !== null} initialName={supModal ?? ''} onClose={() => setSupModal(null)} onCreated={(s) => { f.setSupplierId(String(s.id)); p.onChanged(); p.onToast(`تمت إضافة المورد: ${s.name}`, 'ok'); }} onError={(m) => p.onToast(m, 'err')} />
       <QuickCategoryModal open={catModal !== null} initialName={catModal ?? ''} onClose={() => setCatModal(null)} onCreated={(c) => { f.setCategoryId(String(c.id)); p.onChanged(); p.onToast(`تمت إضافة الفئة: ${c.name}`, 'ok'); }} onError={(m) => p.onToast(m, 'err')} />
     </div>

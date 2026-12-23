@@ -1,44 +1,48 @@
-import { FileSpreadsheet, History } from 'lucide-react';
-import type { BoardWithStock } from '../../../../shared/types/inventory';
-import { Badge } from '../../../components/common/Badge/Badge';
-import { Button } from '../../../components/common/Button/Button';
-import { SurfaceSwatch } from '../../../components/common/SurfaceSwatch/SurfaceSwatch';
-import { formatCurrency } from '../../../utils/formatCurrency';
-import { formatDimensions } from '../../../utils/formatDimensions';
+import { useMemo, useState } from 'react';
+import { Layers } from 'lucide-react';
+import type { BoardWithStock, Category, MaterialType, StockStatus } from '../../../../shared/types/inventory';
+import { EmptyState } from '../../../components/common/EmptyState/EmptyState';
+import { fuzzyMatchArabic } from '../../../utils/normalizeArabic';
+import { BoardCatalogCard } from './BoardCatalogCard';
+import { BoardsTableView } from './BoardsTableView';
+import { BoardsToolbar } from './BoardsToolbar';
 import styles from './BoardsTab.module.css';
 
 interface BoardsTabProps {
-  boards: BoardWithStock[]; readOnly: boolean;
-  onHistory: (board: BoardWithStock) => void; onImportExcel: () => void;
+  boards: BoardWithStock[]; categories: Category[]; readOnly: boolean;
+  onAdd: () => void; onEdit: (b: BoardWithStock) => void;
+  onHistory: (b: BoardWithStock) => void; onCalcRemaining?: (b: BoardWithStock) => void; onImportExcel: () => void;
 }
 
-export function BoardsTab({ boards, readOnly, onHistory, onImportExcel }: BoardsTabProps) {
+export function BoardsTab({ boards, categories, readOnly, onAdd, onEdit, onHistory, onCalcRemaining, onImportExcel }: BoardsTabProps) {
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState<StockStatus | 'all'>('all');
+  const [categoryId, setCategoryId] = useState('all');
+  const [material, setMaterial] = useState<MaterialType | 'all'>('all');
+  const [view, setView] = useState<'cards' | 'table'>('cards');
+
+  const filtered = useMemo(() => boards.filter((b) => {
+    if (status !== 'all' && b.status !== status) return false;
+    if (material !== 'all' && b.materialType !== material) return false;
+    if (categoryId !== 'all' && String(b.categoryId) !== categoryId) return false;
+    return fuzzyMatchArabic(query, `${b.name} ${b.skuCode} ${b.categoryName} ${b.supplierName} ${b.color?.primaryName ?? ''}`);
+  }), [boards, query, status, material, categoryId]);
+
   return (
     <div className={styles.wrap}>
-      <div className={styles.head}>
-        <span>إجمالي الأصناف المسجلة: {boards.length}</span>
-        {!readOnly && <Button variant="secondary" size="sm" onClick={onImportExcel}><FileSpreadsheet size={16} /> استيراد من Excel</Button>}
-      </div>
-      <div className={styles.scroll}>
-        <table className={styles.table}>
-          <thead><tr><th>العينة</th><th>الكود</th><th>الاسم</th><th>الفئة</th><th>المقاس</th><th>كامل</th><th>بواقي</th><th>التكلفة</th><th>البيع</th><th>سعر 1D</th><th>سعر 2D</th><th>الحالة</th><th></th></tr></thead>
-          <tbody>
-            {boards.map((b) => (
-              <tr key={b.id}>
-                <td><SurfaceSwatch color={b.color} width={44} height={26} /></td>
-                <td>{b.skuCode}</td><td><strong>{b.name}</strong></td><td>{b.categoryName}</td>
-                <td>{formatDimensions(b.lengthCm, b.widthCm, b.thicknessCm)}</td>
-                <td className="num">{b.wholeQty}</td><td className="num">{b.partialCount}</td>
-                <td className="num">{formatCurrency(b.defaultCost)}</td><td className="num">{formatCurrency(b.defaultSellingPrice)}</td>
-                <td className="num">{b.pricePerMeter1d ? formatCurrency(b.pricePerMeter1d) : '-'}</td>
-                <td className="num">{b.pricePerSqm2d ? formatCurrency(b.pricePerSqm2d) : '-'}</td>
-                <td><Badge tone={b.status === 'متوفر' ? 'ok' : b.status === 'نفذ' ? 'err' : 'warn'}>{b.status}</Badge></td>
-                <td><Button variant="ghost" size="sm" onClick={() => onHistory(b)}><History size={15} /></Button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <BoardsToolbar
+        query={query} setQuery={setQuery} status={status} setStatus={setStatus}
+        categoryId={categoryId} setCategoryId={setCategoryId} material={material} setMaterial={setMaterial}
+        view={view} setView={setView} categories={categories} shown={filtered.length} total={boards.length}
+        readOnly={readOnly} onAdd={onAdd} onImportExcel={onImportExcel}
+      />
+      {filtered.length === 0 ? (
+        <EmptyState icon={<Layers size={28} />} title="لا توجد أصناف مطابقة" description="جرّب مسح الفلاتر أو أضف صنفاً جديداً للدليل." />
+      ) : view === 'cards' ? (
+        <div className={styles.grid}>{filtered.map((b) => <BoardCatalogCard key={b.id} board={b} readOnly={readOnly} onEdit={onEdit} onHistory={onHistory} onCalcRemaining={onCalcRemaining} />)}</div>
+      ) : (
+        <BoardsTableView boards={filtered} readOnly={readOnly} onEdit={onEdit} onHistory={onHistory} />
+      )}
     </div>
   );
 }

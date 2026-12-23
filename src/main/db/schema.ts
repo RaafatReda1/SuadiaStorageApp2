@@ -14,6 +14,7 @@ export const staff = sqliteTable('staff', {
   credentialEnc: text('credential_enc'),
   role: text('role').notNull(),
   isActive: integer('is_active').notNull().default(1),
+  avatarData: text('avatar_data'),
   createdAt: text('created_at')
     .notNull()
     .default(sql`(datetime('now'))`),
@@ -105,6 +106,7 @@ export const boardPieces = sqliteTable('board_pieces', {
   parentPieceId: integer('parent_piece_id'),
   batchNumber: text('batch_number'),
   notes: text('notes'),
+  shapeJson: text('shape_json'),
   createdAt: text('created_at')
     .notNull()
     .default(sql`(datetime('now'))`),
@@ -171,6 +173,24 @@ export const auditLogs = sqliteTable('audit_logs', {
   entityId: text('entity_id'),
   summaryAr: text('summary_ar').notNull(),
   payloadJson: text('payload_json'),
+  createdAt: text('created_at')
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
+
+export const appErrors = sqliteTable('app_errors', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  severity: text('severity').notNull(),
+  source: text('source').notNull(),
+  code: text('code').notNull(),
+  message: text('message').notNull(),
+  stack: text('stack'),
+  contextJson: text('context_json'),
+  occurrences: integer('occurrences').notNull().default(1),
+  status: text('status').notNull().default('open'),
+  lastSeenAt: text('last_seen_at')
+    .notNull()
+    .default(sql`(datetime('now'))`),
   createdAt: text('created_at')
     .notNull()
     .default(sql`(datetime('now'))`),

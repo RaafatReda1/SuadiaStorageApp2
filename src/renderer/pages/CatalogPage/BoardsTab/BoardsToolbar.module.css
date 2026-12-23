@@ -1,0 +1,31 @@
+.wrap { display: flex; flex-direction: column; gap: 10px; }
+.topRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.sWrap { position: relative; flex: 1; min-width: 220px; display: flex; align-items: center; }
+.sIc { position: absolute; inset-inline-start: 10px; color: var(--text-muted); pointer-events: none; }
+.sIn {
+  width: 100%; height: 36px; padding-inline-start: 32px; padding-inline-end: 28px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt); color: var(--text-primary); font-size: var(--text-xs);
+}
+.sIn:focus { outline: none; border-color: var(--sdn-lime); }
+.sClr { position: absolute; inset-inline-end: 6px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; display: grid; place-items: center; }
+
+.sel {
+  height: 36px; padding: 0 10px; border-radius: var(--radius-sm); font-size: var(--text-xs);
+  border: 1px solid var(--border-subtle); background: var(--bg-surface-alt); color: var(--text-primary);
+}
+.acts { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; flex-wrap: wrap; }
+
+.seg { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); gap: 2px; }
+.seg button { width: 30px; height: 28px; border: none; border-radius: 6px; background: transparent; color: var(--text-muted); display: grid; place-items: center; cursor: pointer; }
+.segAct { background: var(--sdn-lime) !important; color: var(--text-on-lime) !important; }
+
+.subRow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pill {
+  height: 28px; padding: 0 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+  border: 1px solid var(--border-subtle); background: var(--bg-surface-alt); color: var(--text-secondary); cursor: pointer;
+}
+.pAct { background: var(--sdn-lime-soft); border-color: var(--sdn-lime); color: var(--sdn-lime-text); }
+.cnt { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); }

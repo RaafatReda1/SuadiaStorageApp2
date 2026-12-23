@@ -23,6 +23,7 @@
 }
 
 .wide { width: min(1080px, 100%); }
+.xl { width: min(1260px, 96vw); }
 
 .header {
   display: flex;

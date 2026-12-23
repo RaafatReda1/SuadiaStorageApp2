@@ -8,9 +8,10 @@ interface BoardRackGridProps {
   boards: BoardWithStock[];
   onSelectWhole: (board: BoardWithStock) => void;
   onSelectPiece: (board: BoardWithStock, piece: BoardPiece) => void;
+  onCalcRemaining?: (board: BoardWithStock) => void;
 }
 
-export function BoardRackGrid({ boards, onSelectWhole, onSelectPiece }: BoardRackGridProps) {
+export function BoardRackGrid({ boards, onSelectWhole, onSelectPiece, onCalcRemaining }: BoardRackGridProps) {
   if (boards.length === 0) {
     return (
       <EmptyState
@@ -28,6 +29,7 @@ export function BoardRackGrid({ boards, onSelectWhole, onSelectPiece }: BoardRac
           board={b}
           onSelectWhole={onSelectWhole}
           onSelectPiece={onSelectPiece}
+          onCalcRemaining={onCalcRemaining}
         />
       ))}
     </div>

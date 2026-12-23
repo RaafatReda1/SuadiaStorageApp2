@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, dialog, ipcMain, shell } from 'electron';
+import { app, dialog, ipcMain, nativeImage, shell } from 'electron';
 import { desc, eq } from 'drizzle-orm';
 import {
   enterBackupMode,
@@ -8,21 +8,12 @@ import {
   getActiveDbPath,
   getBackupModeState,
   getLiveDb,
-  getReadDb,
   getWriteDb,
 } from '../db/connection';
 import {
   appSettings,
   auditLogs,
-  boardPieces,
-  boards,
-  categories,
-  clients,
-  colors,
   staff,
-  stockIn,
-  stockOut,
-  suppliers,
 } from '../db/schema';
 import {
   createStaff,
@@ -32,6 +23,7 @@ import {
   logout,
   requireAuth,
   requireRole,
+  updateMyAvatar,
   updateStaff,
 } from '../services/authService';
 import {
@@ -40,6 +32,8 @@ import {
   createClient,
   createColor,
   createSupplier,
+  deleteStockIn,
+  deleteStockOut,
   getBoardHistory,
   listBoards,
   listCategories,
@@ -53,6 +47,8 @@ import {
   recordStockIn,
   recordStockOut,
   updateBoard,
+  updateStockIn,
+  updateStockOut,
 } from '../services/inventoryService';
 import { getDashboardSummary } from '../services/dashboardService';
 import {
@@ -61,12 +57,80 @@ import {
   exportPdfReport,
 } from '../services/exportService';
 import {
+  getClientAnalytics,
+  getSupplierAnalytics,
+} from '../services/partnerAnalyticsService';
+import {
   createFilteredBackup,
   listBackupsInDir,
   resolveDefaultBackupsDir,
 } from '../services/backupService';
+import {
+  importBusinessDataFromDb,
+  inspectBusinessDb,
+} from '../services/businessImportService';
+import {
+  executeSmartExcelImport,
+  inspectAnyExcelWorkbook,
+} from '../services/smartExcelService';
 import { importExcelWorkbook } from '../services/excelImportService';
-import type { AuditLogRow, DevStats } from '../../shared/types/api';
+import {
+  clearResolvedErrors,
+  exportDiagnosticsBundle,
+  getErrorCounts,
+  getSystemRuntimeInfo,
+  getTableCounts,
+  listAppErrors,
+  recordAppError,
+  resolveAppError,
+  runDbMaintenance,
+  simulateTestError,
+} from '../services/devDiagnosticsService';
+import type {
+  AppErrorSeverity,
+  AuditLogRow,
+  DbMaintenanceAction,
+  DevStats,
+  ReportClientErrorPayload,
+} from '../../shared/types/api';
+import type {
+  CreateStockInPayload,
+  CreateStockOutPayload,
+  UpdateStockInPayload,
+  UpdateStockOutPayload,
+} from '../../shared/types/movements';
+import type {
+  BusinessImportMode,
+  SmartSheetImportConfig,
+} from '../../shared/types/backup';
+import type { CustomPatternDef } from '../../shared/types/inventory';
+import type { ReportFilter } from '../../shared/types/reports';
+
+const EXPECTED_ERROR_PATTERN =
+  /(غير مصرح|غير موجود|غير كاف|مطلوب|تم إلغاء|قراءة فقط|كلمة المرور|اسم المستخدم|مستخدم بالفعل|بيانات الدخول|حسابك)/;
+
+function handleSafe<TArgs extends unknown[], TResult>(
+  channel: string,
+  handler: (event: Electron.IpcMainInvokeEvent, ...args: TArgs) => TResult | Promise<TResult>,
+): void {
+  ipcMain.handle(channel, async (event, ...args) => {
+    try {
+      return await handler(event, ...(args as TArgs));
+    } catch (err) {
+      const e = err instanceof Error ? err : new Error(String(err));
+      const isExpected = EXPECTED_ERROR_PATTERN.test(e.message);
+      recordAppError({
+        severity: isExpected ? 'warning' : 'error',
+        source: 'ipc',
+        code: channel,
+        message: e.message,
+        stack: e.stack,
+        context: { channel, errorName: e.name },
+      });
+      throw err;
+    }
+  });
+}
 
 function getAppBaseDir(): string {
   if (app.isPackaged) {
@@ -100,6 +164,35 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('sdn:auth:listStaff', () => listStaff());
   ipcMain.handle('sdn:auth:createStaff', (_e, payload) => createStaff(payload));
   ipcMain.handle('sdn:auth:updateStaff', (_e, payload) => updateStaff(payload));
+  handleSafe('sdn:auth:pickAvatarImage', async () => {
+    requireAuth();
+    const res = await dialog.showOpenDialog({
+      title: 'اختر صورة الملف الشخصي',
+      properties: ['openFile'],
+      filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+    });
+    const filePath = res.canceled ? null : res.filePaths[0] ?? null;
+    if (!filePath) return null;
+    let img = nativeImage.createFromPath(filePath);
+    if (img.isEmpty()) throw new Error('تعذر قراءة الصورة المختارة');
+    const { width, height } = img.getSize();
+    const side = Math.min(width, height);
+    if (side > 0 && width !== height) {
+      img = img.crop({
+        x: Math.floor((width - side) / 2),
+        y: Math.floor((height - side) / 2),
+        width: side,
+        height: side,
+      });
+    }
+    if (side > 256) {
+      img = img.resize({ width: 256, height: 256, quality: 'best' });
+    }
+    return `data:image/jpeg;base64,${img.toJPEG(86).toString('base64')}`;
+  });
+  handleSafe('sdn:auth:updateMyAvatar', (_e, avatarData: string | null) =>
+    updateMyAvatar(avatarData),
+  );
 
   // Dashboard (blocked for data_entry)
   ipcMain.handle('sdn:dashboard:getSummary', () => {
@@ -157,6 +250,63 @@ export function registerIpcHandlers(): void {
     requireRole(['developer', 'admin', 'data_entry']);
     return createColor(payload, swatchesDir);
   });
+  ipcMain.handle('sdn:inventory:listCustomPatterns', (): CustomPatternDef[] => {
+    requireAuth();
+    const row = getLiveDb()
+      .select()
+      .from(appSettings)
+      .where(eq(appSettings.key, 'custom_patterns'))
+      .get();
+    if (!row?.value) return [];
+    try {
+      const parsed = JSON.parse(row.value) as CustomPatternDef[];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  ipcMain.handle(
+    'sdn:inventory:saveCustomPattern',
+    (_e, pattern: Omit<CustomPatternDef, 'id'> & { id?: string }): CustomPatternDef[] => {
+      requireRole(['developer', 'admin', 'data_entry']);
+      const nameAr = String(pattern?.nameAr ?? '').trim();
+      if (!nameAr) throw new Error('اسم النمط مطلوب');
+      const db = getLiveDb();
+      const row = db
+        .select()
+        .from(appSettings)
+        .where(eq(appSettings.key, 'custom_patterns'))
+        .get();
+      let current: CustomPatternDef[] = [];
+      if (row?.value) {
+        try {
+          const parsed = JSON.parse(row.value) as CustomPatternDef[];
+          if (Array.isArray(parsed)) current = parsed;
+        } catch {
+          current = [];
+        }
+      }
+      const nextDef: CustomPatternDef = {
+        id: pattern.id || `custom_${Date.now()}`,
+        nameAr,
+        baseStyle: pattern.baseStyle,
+        angleDeg: Math.max(0, Math.min(180, Number(pattern.angleDeg) || 0)),
+        density: (pattern.density === 1 || pattern.density === 3 ? pattern.density : 2),
+        intensity: Math.max(20, Math.min(100, Number(pattern.intensity) || 65)),
+      };
+      const idx = current.findIndex((p) => p.id === nextDef.id);
+      if (idx >= 0) current[idx] = nextDef;
+      else current.push(nextDef);
+      db.insert(appSettings)
+        .values({ key: 'custom_patterns', value: JSON.stringify(current) })
+        .onConflictDoUpdate({
+          target: appSettings.key,
+          set: { value: JSON.stringify(current) },
+        })
+        .run();
+      return current;
+    },
+  );
   ipcMain.handle('sdn:inventory:pickSwatchImage', async () => {
     requireRole(['developer', 'admin', 'data_entry']);
     const res = await dialog.showOpenDialog({
@@ -180,36 +330,68 @@ export function registerIpcHandlers(): void {
   });
 
   // Movements
-  ipcMain.handle('sdn:movements:listStockIn', () => {
+  handleSafe('sdn:movements:listStockIn', () => {
     requireRole(['developer', 'admin', 'viewer', 'data_entry']);
     return listStockIn();
   });
-  ipcMain.handle('sdn:movements:recordStockIn', (_e, payload) => {
+  handleSafe('sdn:movements:recordStockIn', (_e, payload: CreateStockInPayload) => {
     const user = requireRole(['developer', 'admin', 'data_entry']);
     return recordStockIn(payload, user.id, swatchesDir);
   });
-  ipcMain.handle('sdn:movements:listStockOut', () => {
+  handleSafe('sdn:movements:updateStockIn', (_e, payload: UpdateStockInPayload) => {
+    const user = requireRole(['developer', 'admin']);
+    return updateStockIn(payload, user.id);
+  });
+  handleSafe('sdn:movements:deleteStockIn', (_e, id: number) => {
+    const user = requireRole(['developer', 'admin']);
+    return deleteStockIn(Number(id), user.id);
+  });
+  handleSafe('sdn:movements:listStockOut', () => {
     requireRole(['developer', 'admin', 'viewer', 'data_entry']);
     return listStockOut();
   });
-  ipcMain.handle('sdn:movements:recordStockOut', (_e, payload) => {
+  handleSafe('sdn:movements:recordStockOut', (_e, payload: CreateStockOutPayload) => {
     const user = requireRole(['developer', 'admin', 'data_entry']);
     return recordStockOut(payload, user.id);
   });
+  handleSafe('sdn:movements:updateStockOut', (_e, payload: UpdateStockOutPayload) => {
+    const user = requireRole(['developer', 'admin']);
+    return updateStockOut(payload, user.id);
+  });
+  handleSafe('sdn:movements:deleteStockOut', (_e, id: number) => {
+    const user = requireRole(['developer', 'admin']);
+    return deleteStockOut(Number(id), user.id);
+  });
 
   // Reports & Exports (blocked for data_entry)
-  ipcMain.handle('sdn:reports:preview', (_e, filter) => {
+  handleSafe('sdn:reports:preview', (_e, filter: ReportFilter) => {
     requireRole(['developer', 'admin', 'viewer']);
     return buildReportData(filter);
   });
-  ipcMain.handle('sdn:reports:exportExcel', (_e, filter) => {
+  handleSafe('sdn:reports:exportExcel', (_e, filter: ReportFilter) => {
     requireRole(['developer', 'admin', 'viewer']);
     return exportExcelReport(filter);
   });
-  ipcMain.handle('sdn:reports:exportPdf', (_e, filter) => {
+  handleSafe('sdn:reports:exportPdf', (_e, filter: ReportFilter) => {
     requireRole(['developer', 'admin', 'viewer']);
     return exportPdfReport(filter);
   });
+
+  // Partner Analytics (Clients & Suppliers)
+  handleSafe(
+    'sdn:partners:getClientAnalytics',
+    (_e, filter?: { fromDate?: string; toDate?: string }) => {
+      requireRole(['developer', 'admin', 'viewer']);
+      return getClientAnalytics(filter);
+    },
+  );
+  handleSafe(
+    'sdn:partners:getSupplierAnalytics',
+    (_e, filter?: { fromDate?: string; toDate?: string }) => {
+      requireRole(['developer', 'admin', 'viewer']);
+      return getSupplierAnalytics(filter);
+    },
+  );
 
   // Backups
   ipcMain.handle('sdn:backups:getDefaultPath', () => {
@@ -244,31 +426,70 @@ export function registerIpcHandlers(): void {
     return exitBackupMode();
   });
   ipcMain.handle('sdn:backups:getState', () => getBackupModeState());
+  handleSafe('sdn:backups:pickBusinessDbSource', async (_e, kind: 'folder' | 'file') => {
+    requireRole(['developer', 'admin']);
+    const res = kind === 'folder'
+      ? await dialog.showOpenDialog({ title: 'اختر مجلد النسخة الاحتياطية', properties: ['openDirectory'] })
+      : await dialog.showOpenDialog({
+          title: 'اختر ملف قاعدة البيانات (.db / .sqlite)',
+          properties: ['openFile'],
+          filters: [{ name: 'SQLite Database', extensions: ['db', 'sqlite', 'sqlite3'] }],
+        });
+    if (res.canceled || !res.filePaths[0]) return null;
+    return inspectBusinessDb(res.filePaths[0]);
+  });
+  handleSafe(
+    'sdn:backups:executeBusinessDbImport',
+    (_e, payload: { sourcePath: string; mode: BusinessImportMode }) => {
+      const user = requireRole(['developer', 'admin']);
+      return importBusinessDataFromDb(payload.sourcePath, payload.mode, defaultBackupsDir, {
+        id: user.id,
+        fullName: user.fullName,
+      });
+    },
+  );
+  handleSafe('sdn:backups:pickSmartExcelFile', async () => {
+    requireRole(['developer', 'admin']);
+    const res = await dialog.showOpenDialog({
+      title: 'اختر أي ملف Excel لاستيراد البيانات بذكاء',
+      properties: ['openFile'],
+      filters: [{ name: 'Excel Workbook', extensions: ['xlsx'] }],
+    });
+    if (res.canceled || !res.filePaths[0]) return null;
+    return inspectAnyExcelWorkbook(res.filePaths[0]);
+  });
+  handleSafe(
+    'sdn:backups:executeSmartExcelImport',
+    (
+      _e,
+      payload: {
+        sourcePath: string;
+        mode: BusinessImportMode;
+        sheets: SmartSheetImportConfig[];
+      },
+    ) => {
+      const user = requireRole(['developer', 'admin']);
+      return executeSmartExcelImport(payload, defaultBackupsDir, {
+        id: user.id,
+        fullName: user.fullName,
+      });
+    },
+  );
 
   // Developer tools
-  ipcMain.handle('sdn:dev:getStats', (): DevStats => {
+  handleSafe('sdn:dev:getStats', (): DevStats => {
     requireRole(['developer']);
-    const db = getReadDb();
     return {
       activeDbPath: getActiveDbPath(),
       defaultBackupsDir,
       isBackupMode: getBackupModeState().isActive,
-      tableCounts: {
-        boards: db.select().from(boards).all().length,
-        board_pieces: db.select().from(boardPieces).all().length,
-        stock_in: db.select().from(stockIn).all().length,
-        stock_out: db.select().from(stockOut).all().length,
-        categories: db.select().from(categories).all().length,
-        colors: db.select().from(colors).all().length,
-        suppliers: db.select().from(suppliers).all().length,
-        clients: db.select().from(clients).all().length,
-        staff: getLiveDb().select().from(staff).all().length,
-        audit_logs: getLiveDb().select().from(auditLogs).all().length,
-      },
+      tableCounts: getTableCounts(),
+      runtime: getSystemRuntimeInfo(app.getVersion()),
+      errorCounts: getErrorCounts(),
     };
   });
 
-  ipcMain.handle('sdn:dev:listAuditLogs', (): AuditLogRow[] => {
+  handleSafe('sdn:dev:listAuditLogs', (): AuditLogRow[] => {
     requireRole(['developer']);
     const db = getLiveDb();
     const staffMap = new Map(
@@ -288,11 +509,62 @@ export function registerIpcHandlers(): void {
         entityType: l.entityType,
         entityId: l.entityId,
         summaryAr: l.summaryAr,
+        payloadJson: l.payloadJson,
         createdAt: l.createdAt,
       }));
   });
 
+  handleSafe('sdn:dev:listErrors', () => {
+    requireRole(['developer']);
+    return listAppErrors();
+  });
+
   ipcMain.handle(
+    'sdn:dev:reportClientError',
+    (_e, payload: ReportClientErrorPayload) => {
+      if (!payload || typeof payload.message !== 'string') return;
+      recordAppError({
+        severity: payload.severity,
+        source: payload.source,
+        code: String(payload.code ?? 'CLIENT_ERROR'),
+        message: payload.message,
+        stack: typeof payload.stack === 'string' ? payload.stack : undefined,
+        context: payload.context,
+      });
+    },
+  );
+
+  handleSafe('sdn:dev:resolveError', (_e, id: number) => {
+    requireRole(['developer']);
+    resolveAppError(Number(id));
+  });
+
+  handleSafe('sdn:dev:clearResolvedErrors', () => {
+    requireRole(['developer']);
+    return clearResolvedErrors();
+  });
+
+  handleSafe('sdn:dev:runMaintenance', (_e, action: DbMaintenanceAction) => {
+    const user = requireRole(['developer']);
+    return runDbMaintenance(action, user.id);
+  });
+
+  handleSafe('sdn:dev:exportDiagnostics', () => {
+    const user = requireRole(['developer']);
+    return exportDiagnosticsBundle({
+      appVersion: app.getVersion(),
+      defaultBackupsDir,
+      diagnosticsDir: path.join(getAppBaseDir(), 'diagnostics'),
+      staffId: user.id,
+    });
+  });
+
+  handleSafe('sdn:dev:simulateTestError', (_e, severity: AppErrorSeverity) => {
+    requireRole(['developer']);
+    return simulateTestError(severity);
+  });
+
+  handleSafe(
     'sdn:dev:importExcelFile',
     async (
       _e,

@@ -9,6 +9,9 @@ const api: SdnApi = {
     listStaff: () => ipcRenderer.invoke('sdn:auth:listStaff'),
     createStaff: (payload) => ipcRenderer.invoke('sdn:auth:createStaff', payload),
     updateStaff: (payload) => ipcRenderer.invoke('sdn:auth:updateStaff', payload),
+    pickAvatarImage: () => ipcRenderer.invoke('sdn:auth:pickAvatarImage'),
+    updateMyAvatar: (avatarData) =>
+      ipcRenderer.invoke('sdn:auth:updateMyAvatar', avatarData),
   },
   dashboard: {
     getSummary: () => ipcRenderer.invoke('sdn:dashboard:getSummary'),
@@ -26,6 +29,9 @@ const api: SdnApi = {
       ipcRenderer.invoke('sdn:inventory:createCategory', name, materialType),
     listColors: () => ipcRenderer.invoke('sdn:inventory:listColors'),
     createColor: (payload) => ipcRenderer.invoke('sdn:inventory:createColor', payload),
+    listCustomPatterns: () => ipcRenderer.invoke('sdn:inventory:listCustomPatterns'),
+    saveCustomPattern: (pattern) =>
+      ipcRenderer.invoke('sdn:inventory:saveCustomPattern', pattern),
     pickSwatchImage: () => ipcRenderer.invoke('sdn:inventory:pickSwatchImage'),
     listSuppliers: () => ipcRenderer.invoke('sdn:inventory:listSuppliers'),
     createSupplier: (data) => ipcRenderer.invoke('sdn:inventory:createSupplier', data),
@@ -38,14 +44,28 @@ const api: SdnApi = {
     listStockIn: () => ipcRenderer.invoke('sdn:movements:listStockIn'),
     recordStockIn: (payload) =>
       ipcRenderer.invoke('sdn:movements:recordStockIn', payload),
+    updateStockIn: (payload) =>
+      ipcRenderer.invoke('sdn:movements:updateStockIn', payload),
+    deleteStockIn: (id) =>
+      ipcRenderer.invoke('sdn:movements:deleteStockIn', id),
     listStockOut: () => ipcRenderer.invoke('sdn:movements:listStockOut'),
     recordStockOut: (payload) =>
       ipcRenderer.invoke('sdn:movements:recordStockOut', payload),
+    updateStockOut: (payload) =>
+      ipcRenderer.invoke('sdn:movements:updateStockOut', payload),
+    deleteStockOut: (id) =>
+      ipcRenderer.invoke('sdn:movements:deleteStockOut', id),
   },
   reports: {
     preview: (filter) => ipcRenderer.invoke('sdn:reports:preview', filter),
     exportExcel: (filter) => ipcRenderer.invoke('sdn:reports:exportExcel', filter),
     exportPdf: (filter) => ipcRenderer.invoke('sdn:reports:exportPdf', filter),
+  },
+  partners: {
+    getClientAnalytics: (filter) =>
+      ipcRenderer.invoke('sdn:partners:getClientAnalytics', filter),
+    getSupplierAnalytics: (filter) =>
+      ipcRenderer.invoke('sdn:partners:getSupplierAnalytics', filter),
   },
   backups: {
     getDefaultPath: () => ipcRenderer.invoke('sdn:backups:getDefaultPath'),
@@ -56,10 +76,27 @@ const api: SdnApi = {
       ipcRenderer.invoke('sdn:backups:openPreview', folderPath),
     closePreview: () => ipcRenderer.invoke('sdn:backups:closePreview'),
     getState: () => ipcRenderer.invoke('sdn:backups:getState'),
+    pickBusinessDbSource: (kind) =>
+      ipcRenderer.invoke('sdn:backups:pickBusinessDbSource', kind),
+    executeBusinessDbImport: (payload) =>
+      ipcRenderer.invoke('sdn:backups:executeBusinessDbImport', payload),
+    pickSmartExcelFile: () =>
+      ipcRenderer.invoke('sdn:backups:pickSmartExcelFile'),
+    executeSmartExcelImport: (payload) =>
+      ipcRenderer.invoke('sdn:backups:executeSmartExcelImport', payload),
   },
   dev: {
     getStats: () => ipcRenderer.invoke('sdn:dev:getStats'),
     listAuditLogs: () => ipcRenderer.invoke('sdn:dev:listAuditLogs'),
+    listErrors: () => ipcRenderer.invoke('sdn:dev:listErrors'),
+    reportClientError: (payload) =>
+      ipcRenderer.invoke('sdn:dev:reportClientError', payload),
+    resolveError: (id) => ipcRenderer.invoke('sdn:dev:resolveError', id),
+    clearResolvedErrors: () => ipcRenderer.invoke('sdn:dev:clearResolvedErrors'),
+    runMaintenance: (action) => ipcRenderer.invoke('sdn:dev:runMaintenance', action),
+    exportDiagnostics: () => ipcRenderer.invoke('sdn:dev:exportDiagnostics'),
+    simulateTestError: (severity) =>
+      ipcRenderer.invoke('sdn:dev:simulateTestError', severity),
     importExcelFile: (options) =>
       ipcRenderer.invoke('sdn:dev:importExcelFile', options),
   },

@@ -1,0 +1,36 @@
+.card {
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: var(--radius-md); background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle); transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+
+.banner { position: relative; border-bottom: 1px solid var(--border-subtle); }
+.sku {
+  position: absolute; bottom: 7px; inset-inline-start: 8px; padding: 2px 7px; border-radius: 6px;
+  font-family: ui-monospace, monospace; font-size: 0.68rem; font-weight: 700;
+  background: rgba(10, 14, 12, 0.78); color: #f4f6f3; border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.badgePos { position: absolute; top: 7px; inset-inline-end: 8px; }
+
+.body { display: flex; flex-direction: column; gap: 6px; padding: 11px 12px; flex: 1; }
+.titleRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.name { font-size: var(--text-sm); font-weight: 700; color: var(--text-primary); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mat { font-size: 0.65rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-secondary); flex-shrink: 0; }
+.meta { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--text-muted); flex-wrap: wrap; }
+.sup { display: inline-flex; align-items: center; gap: 4px; font-size: 0.69rem; color: var(--text-secondary); }
+
+.metrics {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+  padding-top: 8px; margin-top: 3px; border-top: 1px solid var(--border-subtle);
+}
+.m { display: flex; flex-direction: column; gap: 1px; text-align: start; min-width: 0; padding-inline-end: 5px; border-inline-end: 1px solid var(--border-subtle); }
+.m:last-child { padding-inline-end: 0; border-inline-end: none; }
+.m span { font-size: 0.63rem; color: var(--text-muted); white-space: nowrap; }
+.m strong { font-size: 0.78rem; font-weight: 800; color: var(--text-primary); text-align: start; white-space: nowrap; }
+.m small { font-size: 0.63rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.okTxt { color: var(--status-ok-text) !important; font-weight: 700; }
+.cutTxt { color: var(--status-info-text) !important; font-weight: 700; }
+
+.foot { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--border-subtle); background: var(--bg-surface); }
+.fBtn { flex: 1; justify-content: center; }

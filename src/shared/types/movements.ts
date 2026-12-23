@@ -89,6 +89,44 @@ export interface CreateStockOutPayload {
   notes?: string;
 }
 
+export interface UpdateStockInPayload {
+  id: number;
+  movementCode?: string;
+  movementDate?: string;
+  invoiceNumber?: string | null;
+  boardId?: number;
+  supplierId?: number | null;
+  qty?: number;
+  cost?: number;
+  sellingPrice?: number;
+  pricePerMeter1d?: number | null;
+  pricePerSqm2d?: number | null;
+  totalCost?: number;
+  batchNumber?: string | null;
+  notes?: string | null;
+}
+
+export interface UpdateStockOutPayload {
+  id: number;
+  movementCode?: string;
+  movementDate?: string;
+  invoiceOrWoNumber?: string | null;
+  boardId?: number;
+  clientId?: number | null;
+  outType?: OutType;
+  cutMode?: CutMode;
+  cutLengthCm?: number | null;
+  cutWidthCm?: number | null;
+  qty?: number;
+  unitPrice?: number;
+  totalPrice?: number;
+  notes?: string | null;
+}
+
+export type OperationTarget =
+  | { kind: 'in'; record: StockInRecord }
+  | { kind: 'out'; record: StockOutRecord };
+
 export interface BoardHistoryEntry {
   kind: 'stock_in' | 'stock_out';
   id: number;

@@ -5,10 +5,10 @@ import { motionTokens } from '../../../utils/motionTokens';
 import styles from './Modal.module.css';
 
 interface ModalProps {
-  open: boolean; title: string; wide?: boolean; onClose: () => void; children: ReactNode;
+  open: boolean; title: string; wide?: boolean; xl?: boolean; onClose: () => void; children: ReactNode;
 }
 
-export function Modal({ open, title, wide, onClose, children }: ModalProps) {
+export function Modal({ open, title, wide, xl, onClose, children }: ModalProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -25,7 +25,7 @@ export function Modal({ open, title, wide, onClose, children }: ModalProps) {
         >
           <motion.div
             role="dialog" aria-modal="true"
-            className={`${styles.panel} ${wide ? styles.wide : ''}`}
+            className={`${styles.panel} ${xl ? styles.xl : wide ? styles.wide : ''}`}
             initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }} transition={motionTokens.spring.gentle}
             onClick={(e) => e.stopPropagation()}

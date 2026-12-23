@@ -1,12 +1,25 @@
 import {
-  Archive, ArrowDownToLine, ArrowUpFromLine, Code2,
-  FileBarChart, Layers, LayoutDashboard, Scissors, Users,
+  Archive, ArrowDownToLine, ArrowUpFromLine, Building2, Code2,
+  FileBarChart, Layers, LayoutDashboard, Scissors, UserCheck, Users,
 } from 'lucide-react';
 import type { AppPageId } from '../../../utils/rolePermissions';
 
-export const NAV_GROUPS: { label: string; items: { id: AppPageId; label: string; icon: typeof LayoutDashboard }[] }[] = [
+export interface NavItem {
+  id: AppPageId;
+  label: string;
+  icon: typeof LayoutDashboard;
+}
+
+export interface NavGroup {
+  id: string;
+  label: string;
+  items: NavItem[];
+}
+
+export const NAV_GROUPS: NavGroup[] = [
   {
-    label: 'التشغيل',
+    id: 'ops',
+    label: 'التشغيل والمخزون',
     items: [
       { id: 'dashboard', label: 'لوحة التحكم', icon: LayoutDashboard },
       { id: 'explorer', label: 'المخطط والقص المرئي', icon: Scissors },
@@ -15,11 +28,26 @@ export const NAV_GROUPS: { label: string; items: { id: AppPageId; label: string;
     ],
   },
   {
-    label: 'الإدارة والتحليل',
+    id: 'directory',
+    label: 'الدليل والشركاء',
     items: [
       { id: 'catalog', label: 'الأصناف والألوان', icon: Layers },
+      { id: 'clients', label: 'العملاء والمشاريع', icon: UserCheck },
+      { id: 'suppliers', label: 'الموردون', icon: Building2 },
+    ],
+  },
+  {
+    id: 'analytics',
+    label: 'التقارير والحماية',
+    items: [
       { id: 'reports', label: 'التقارير والتصدير', icon: FileBarChart },
       { id: 'backups', label: 'النسخ الاحتياطي', icon: Archive },
+    ],
+  },
+  {
+    id: 'system',
+    label: 'الإدارة والنظام',
+    items: [
       { id: 'staff', label: 'الموظفون والصلاحيات', icon: Users },
       { id: 'devtools', label: 'أدوات المطور', icon: Code2 },
     ],

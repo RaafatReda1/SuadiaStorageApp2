@@ -1,10 +1,11 @@
 import type { ColorSurface } from '../../../../shared/types/inventory';
+import { parseCustomPattern } from '../../../utils/patternCatalog';
+import { CustomSlabPattern } from './CustomSlabPattern';
 
 export function SlabDefs({ id, color }: { id: string; color: ColorSurface | null }) {
-  const base = color?.baseHex || '#e2e4df';
-  const sec = color?.secondaryHex || '#9aa09a';
-  const acc = color?.accentHex || sec;
-  const pt = color?.patternType || 'solid';
+  const base = color?.baseHex || '#e2e4df'; const sec = color?.secondaryHex || '#9aa09a'; const acc = color?.accentHex || sec;
+  const pt = color?.patternType || 'solid'; const custom = parseCustomPattern(color);
+  if (custom) return <CustomSlabPattern id={id} base={base} sec={sec} acc={acc} def={custom} />;
 
   if (pt === 'custom_image' && color?.swatchImagePath) {
     return <pattern id={id} width="1" height="1" patternContentUnits="objectBoundingBox"><image href={color.swatchImagePath} width="1" height="1" preserveAspectRatio="xMidYMid slice" /></pattern>;

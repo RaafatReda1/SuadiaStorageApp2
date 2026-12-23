@@ -1,41 +1,49 @@
-import { useState } from 'react';
-import type { Category, Client, Supplier } from '../../../../shared/types/inventory';
-import { Button } from '../../../components/common/Button/Button';
-import { Input } from '../../../components/common/Input/Input';
+import { useMemo, useState } from 'react';
+import { Building2, Search, Tags, Users, X } from 'lucide-react';
+import type { BoardWithStock, Category, Client, Supplier } from '../../../../shared/types/inventory';
+import { QuickCategoryModal } from '../../../components/modals/QuickCategoryModal';
+import { QuickClientModal } from '../../../components/modals/QuickClientModal';
+import { QuickSupplierModal } from '../../../components/modals/QuickSupplierModal';
+import { fuzzyMatchArabic } from '../../../utils/normalizeArabic';
+import { CLIENT_TYPE_AR } from '../../../utils/partnerFilterUtils';
+import { PartyColumn } from './PartyColumn';
 import styles from './PartiesTab.module.css';
 
 interface PartiesTabProps {
-  suppliers: Supplier[]; clients: Client[]; categories: Category[]; readOnly: boolean;
+  boards: BoardWithStock[]; suppliers: Supplier[]; clients: Client[]; categories: Category[]; readOnly: boolean;
   onChanged: () => void; onToast: (msg: string, tone: 'ok' | 'err') => void;
 }
 
-export function PartiesTab({ suppliers, clients, categories, readOnly, onChanged, onToast }: PartiesTabProps) {
-  const [supName, setSupName] = useState('');
-  const [cliName, setCliName] = useState('');
-  const [catName, setCatName] = useState('');
+const MAT_AR = { marble: 'رخام / كوارتز', wood: 'خشب', other: 'أخرى' };
 
-  const run = async (fn: () => Promise<unknown>, clear: () => void, okMsg: string) => {
-    try { await fn(); clear(); onChanged(); onToast(okMsg, 'ok'); }
-    catch (err) { onToast(err instanceof Error ? err.message : 'خطأ', 'err'); }
-  };
+export function PartiesTab({ boards, suppliers, clients, categories, readOnly, onChanged, onToast }: PartiesTabProps) {
+  const [query, setQuery] = useState('');
+  const [supOpen, setSupOpen] = useState(false);
+  const [cliOpen, setCliOpen] = useState(false);
+  const [catOpen, setCatOpen] = useState(false);
+
+  const supCounts = useMemo(() => boards.reduce<Record<number, number>>((m, b) => { if (b.primarySupplierId) m[b.primarySupplierId] = (m[b.primarySupplierId] ?? 0) + 1; return m; }, {}), [boards]);
+  const catCounts = useMemo(() => boards.reduce<Record<number, number>>((m, b) => { if (b.categoryId) m[b.categoryId] = (m[b.categoryId] ?? 0) + 1; return m; }, {}), [boards]);
+
+  const supItems = suppliers.filter((s) => fuzzyMatchArabic(query, `${s.name} ${s.phone ?? ''}`)).map((s) => ({ id: s.id, name: s.name, phone: s.phone, linkedCount: supCounts[s.id] ?? 0 }));
+  const cliItems = clients.filter((c) => fuzzyMatchArabic(query, `${c.name} ${c.phone ?? ''}`)).map((c) => ({ id: c.id, name: c.name, phone: c.phone, tag: CLIENT_TYPE_AR[c.clientType], tagTone: c.clientType === 'workshop' ? 'warn' as const : c.clientType === 'project' ? 'info' as const : 'lime' as const }));
+  const catItems = categories.filter((c) => fuzzyMatchArabic(query, `${c.name} ${MAT_AR[c.materialType]}`)).map((c) => ({ id: c.id, name: c.name, tag: MAT_AR[c.materialType], tagTone: c.materialType === 'wood' ? 'warn' as const : 'info' as const, linkedCount: catCounts[c.id] ?? 0 }));
 
   return (
-    <div className={styles.grid}>
-      <div className={styles.col}>
-        <h4>الموردون ({suppliers.length})</h4>
-        {!readOnly && <div className={styles.add}><Input value={supName} onChange={(e) => setSupName(e.target.value)} placeholder="مورد جديد" /><Button size="sm" onClick={() => run(() => window.sdnApi.inventory.createSupplier({ name: supName }), () => setSupName(''), 'تمت إضافة المورد')}>إضافة</Button></div>}
-        {suppliers.map((s) => <div key={s.id} className={styles.row}>{s.name}</div>)}
+    <div className={styles.wrap}>
+      <div className={styles.searchWrap}>
+        <Search size={14} className={styles.sIc} />
+        <input className={styles.search} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث في الموردين، العملاء، أو الفئات..." />
+        {query && <button type="button" className={styles.clr} onClick={() => setQuery('')} aria-label="مسح"><X size={13} /></button>}
       </div>
-      <div className={styles.col}>
-        <h4>العملاء والمشاريع ({clients.length})</h4>
-        {!readOnly && <div className={styles.add}><Input value={cliName} onChange={(e) => setCliName(e.target.value)} placeholder="عميل / مشروع" /><Button size="sm" onClick={() => run(() => window.sdnApi.inventory.createClient({ name: cliName, clientType: 'client' }), () => setCliName(''), 'تمت إضافة العميل')}>إضافة</Button></div>}
-        {clients.map((c) => <div key={c.id} className={styles.row}>{c.name}</div>)}
+      <div className={styles.grid}>
+        <PartyColumn title="الموردون" subtitle="شركات ومصانع التوريد" Icon={Building2} accent="lime" items={supItems} readOnly={readOnly} addLabel="إضافة مورد جديد" onAdd={() => setSupOpen(true)} />
+        <PartyColumn title="العملاء والمشاريع" subtitle="العملاء والورش والمشاريع" Icon={Users} accent="info" items={cliItems} readOnly={readOnly} addLabel="إضافة عميل / مشروع" onAdd={() => setCliOpen(true)} />
+        <PartyColumn title="الفئات والتصنيفات" subtitle="تصنيفات الخامات والألواح" Icon={Tags} accent="warn" items={catItems} readOnly={readOnly} addLabel="إضافة فئة جديدة" onAdd={() => setCatOpen(true)} />
       </div>
-      <div className={styles.col}>
-        <h4>الفئات ({categories.length})</h4>
-        {!readOnly && <div className={styles.add}><Input value={catName} onChange={(e) => setCatName(e.target.value)} placeholder="فئة جديدة" /><Button size="sm" onClick={() => run(() => window.sdnApi.inventory.createCategory(catName, 'marble'), () => setCatName(''), 'تمت إضافة الفئة')}>إضافة</Button></div>}
-        {categories.map((c) => <div key={c.id} className={styles.row}>{c.name}</div>)}
-      </div>
+      <QuickSupplierModal open={supOpen} initialName="" onClose={() => setSupOpen(false)} onCreated={(s) => { onChanged(); onToast(`تمت إضافة المورد: ${s.name}`, 'ok'); }} onError={(m) => onToast(m, 'err')} />
+      <QuickClientModal open={cliOpen} initialName="" onClose={() => setCliOpen(false)} onCreated={(c) => { onChanged(); onToast(`تمت إضافة العميل: ${c.name}`, 'ok'); }} onError={(m) => onToast(m, 'err')} />
+      <QuickCategoryModal open={catOpen} initialName="" onClose={() => setCatOpen(false)} onCreated={(c) => { onChanged(); onToast(`تمت إضافة الفئة: ${c.name}`, 'ok'); }} onError={(m) => onToast(m, 'err')} />
     </div>
   );
 }

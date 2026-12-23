@@ -4,6 +4,7 @@ import { toLatinDigits } from '../utils/toLatinDigits';
 
 export function useStockOutFlow(reloadKey: number, onSuccess: () => void) {
   const [records, setRecords] = useState<StockOutRecord[]>([]);
+  const [movementDate, setMovementDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [boardId, setBoardId] = useState('');
   const [clientId, setClientId] = useState('');
   const [outType, setOutType] = useState<OutType>('sale');
@@ -22,11 +23,22 @@ export function useStockOutFlow(reloadKey: number, onSuccess: () => void) {
     void loadRecords();
   }, [loadRecords, reloadKey]);
 
+  const suggestNextInvoice = useCallback(() => {
+    const prefix = outType === 'workshop' ? 'WO' : 'INV';
+    const re = new RegExp(`^${prefix}-(\\d+)$`, 'i');
+    let maxNum = outType === 'workshop' ? 100 : 500;
+    for (const r of records) {
+      const m = r.invoiceOrWoNumber?.trim().match(re);
+      if (m) maxNum = Math.max(maxNum, Number(m[1]));
+    }
+    setInvoiceNo(`${prefix}-${maxNum + 1}`);
+  }, [outType, records]);
+
   const submitWhole = async () => {
     setSubmitting(true);
     try {
       await window.sdnApi.movements.recordStockOut({
-        movementDate: new Date().toISOString().slice(0, 10),
+        movementDate: movementDate || new Date().toISOString().slice(0, 10),
         invoiceOrWoNumber: invoiceNo,
         boardId: Number(boardId),
         clientId: clientId ? Number(clientId) : null,
@@ -48,8 +60,8 @@ export function useStockOutFlow(reloadKey: number, onSuccess: () => void) {
   };
 
   return {
-    records, boardId, setBoardId, clientId, setClientId,
+    records, movementDate, setMovementDate, boardId, setBoardId, clientId, setClientId,
     outType, setOutType, qty, setQty, unitPrice, setUnitPrice,
-    invoiceNo, setInvoiceNo, notes, setNotes, submitting, submitWhole,
+    invoiceNo, setInvoiceNo, notes, setNotes, submitting, suggestNextInvoice, submitWhole,
   };
 }

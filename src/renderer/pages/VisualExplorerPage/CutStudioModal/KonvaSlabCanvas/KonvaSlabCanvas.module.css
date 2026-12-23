@@ -1,0 +1,36 @@
+.frame {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  border: 1px solid #26312b;
+  background: #0b0f0d;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.viewport {
+  width: 100%;
+  height: 340px;
+  position: relative;
+  user-select: none;
+  touch-action: none;
+}
+
+.util { display: flex; flex-direction: column; gap: 6px; padding: 9px 12px; background: #121715; border-top: 1px solid #222b26; }
+.utilMeta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 0.72rem; }
+
+.uCut { color: #c9eb4a; }
+.uRem { color: #7dd3fc; }
+.uScrap { color: #fca5a5; }
+.uHint { margin-inline-start: auto; color: #7c8a82; font-size: 0.66rem; }
+
+.track {
+  display: flex;
+  height: 7px;
+  border-radius: 999px;
+  background: #1d2521;
+  overflow: hidden;
+}
+.fillCut { background: #a8d117; transition: width 0.12s linear; }
+.fillRem { background: #38bdf8; transition: width 0.12s linear; }
+.fillScrap { background: #ef4444; transition: width 0.12s linear; }

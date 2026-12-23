@@ -1,0 +1,40 @@
+.root { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.contained { position: absolute; }
+
+.grid {
+  position: absolute; inset: 0; background-size: 52px 52px;
+  background-image: linear-gradient(to right, rgba(17, 19, 18, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 18, 0.05) 1px, transparent 1px);
+  mask-image: radial-gradient(circle at center, #000 32%, transparent 88%);
+}
+:global([data-theme='dark']) .grid {
+  background-image: linear-gradient(to right, rgba(168, 209, 23, 0.065) 1px, transparent 1px), linear-gradient(to bottom, rgba(168, 209, 23, 0.065) 1px, transparent 1px);
+}
+
+.orb { position: absolute; border-radius: 50%; filter: blur(88px); will-change: transform; }
+.orbLime { width: 430px; height: 430px; inset-block-start: -110px; inset-inline-start: -80px; background: rgba(157, 194, 9, 0.28); }
+.orbGold { width: 380px; height: 380px; inset-block-end: -120px; inset-inline-end: -60px; background: rgba(202, 168, 86, 0.22); }
+.orbSlate { width: 340px; height: 340px; inset-block-start: 44%; inset-inline-end: 14%; background: rgba(120, 148, 134, 0.20); }
+:global([data-theme='dark']) .orbLime { background: rgba(168, 209, 23, 0.22); }
+:global([data-theme='dark']) .orbGold { background: rgba(188, 148, 66, 0.14); }
+:global([data-theme='dark']) .orbSlate { background: rgba(34, 128, 92, 0.18); }
+
+.parallax { position: absolute; inset: 0; will-change: transform; }
+.slab { position: absolute; border-radius: 14px; will-change: transform; box-shadow: 0 22px 48px rgba(17, 19, 18, 0.10); border: 1px solid rgba(17, 19, 18, 0.09); }
+:global([data-theme='dark']) .slab { box-shadow: 0 26px 56px rgba(0, 0, 0, 0.42); border-color: rgba(255, 255, 255, 0.08); }
+
+.slabMarble {
+  width: 240px; height: 118px; inset-block-start: 11%; inset-inline-start: 7%; transform: rotate(-10deg);
+  background: linear-gradient(128deg, rgba(255,255,255,0.9) 0%, rgba(235,233,225,0.78) 44%, rgba(197,157,60,0.28) 46%, rgba(246,245,240,0.88) 49%, rgba(255,255,255,0.82) 100%);
+}
+:global([data-theme='dark']) .slabMarble { background: linear-gradient(128deg, rgba(38,44,41,0.72) 0%, rgba(28,33,30,0.62) 44%, rgba(168,209,23,0.22) 46%, rgba(30,36,33,0.68) 49%, rgba(22,27,25,0.68) 100%); }
+.corner { position: absolute; inset-block-start: 10px; inset-inline-start: 10px; width: 18px; height: 18px; border-top: 2px solid var(--sdn-lime); border-inline-start: 2px solid var(--sdn-lime); border-start-start-radius: 4px; }
+
+.slabSlate { width: 220px; height: 110px; inset-block-end: 10%; inset-inline-end: 8%; transform: rotate(9deg); background: linear-gradient(135deg, rgba(46,53,50,0.22), rgba(20,24,22,0.12)); backdrop-filter: blur(8px); }
+:global([data-theme='dark']) .slabSlate { background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(168,209,23,0.05)); }
+
+.slabWood { width: 190px; height: 78px; inset-block-start: 15%; inset-inline-end: 9%; transform: rotate(12deg); background: repeating-linear-gradient(90deg, rgba(184,141,94,0.26) 0 8px, rgba(132,93,53,0.18) 8px 11px, rgba(216,181,138,0.22) 11px 22px); }
+.slabQuartz { width: 155px; height: 96px; inset-block-end: 15%; inset-inline-start: 11%; transform: rotate(-13deg); background: radial-gradient(rgba(157,194,9,0.28) 1.5px, transparent 1.5px) 0 0 / 16px 16px, rgba(255,255,255,0.52); backdrop-filter: blur(8px); }
+:global([data-theme='dark']) .slabQuartz { background: radial-gradient(rgba(168,209,23,0.24) 1.5px, transparent 1.5px) 0 0 / 16px 16px, rgba(20,26,23,0.55); }
+
+.slabCad { width: 170px; height: 104px; inset-block-start: 56%; inset-inline-end: 4%; transform: rotate(-6deg); background: transparent; border: 1.5px dashed rgba(157,194,9,0.45); box-shadow: none; }
+.cutLine { position: absolute; inset-block: -6px; inset-inline-start: 58%; width: 2px; border-inline-start: 2px dashed rgba(239,68,68,0.55); }

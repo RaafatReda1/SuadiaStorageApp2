@@ -17,20 +17,19 @@ export function SlabSvgSurface({ color, height = 84, className = '' }: SlabSvgSu
     <svg
       className={`${styles.svg} ${className}`}
       style={{ height: `${height}px` }}
-      viewBox="0 0 240 80"
-      preserveAspectRatio="none"
+      viewBox="0 0 360 110"
+      preserveAspectRatio="xMidYMid slice"
     >
       <defs>
         <SlabDefs id={patId} color={color} />
         <linearGradient id={glossId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
-          <stop offset="45%" stopColor="#ffffff" stopOpacity="0.02" />
-          <stop offset="100%" stopColor="#000000" stopOpacity="0.16" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.2" />
+          <stop offset="48%" stopColor="#ffffff" stopOpacity="0.02" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0.14" />
         </linearGradient>
       </defs>
-      <rect width="240" height="80" fill={`url(#${patId})`} />
-      <rect width="240" height="80" fill={`url(#${glossId})`} />
-      <rect x="0.75" y="0.75" width="238.5" height="78.5" rx="4" fill="none" stroke="rgba(17,19,18,0.22)" strokeWidth="1.5" />
+      <rect width="360" height="110" fill={`url(#${patId})`} />
+      <rect width="360" height="110" fill={`url(#${glossId})`} />
     </svg>
   );
 }

@@ -1,46 +1,49 @@
-import { useState } from 'react';
-import { Search } from 'lucide-react';
-import type { InquiryFilter } from '../../../../shared/types/reports';
-import { parseArabicInquiry } from '../../../utils/parseArabicInquiry';
-import { Button } from '../../../components/common/Button/Button';
+import { useMemo, useState } from 'react';
+import { Search, Sparkles, X } from 'lucide-react';
+import type { BoardWithStock } from '../../../../shared/types/inventory';
+import type { DashboardSummary, InquiryFilter } from '../../../../shared/types/reports';
+import { answerArabicInquiry } from '../../../utils/answerArabicInquiry';
+import { LiveAnswerCard } from './LiveAnswerCard/LiveAnswerCard';
 import styles from './ArabicInquiryBar.module.css';
 
-const CHIPS = ['كالاكاتا', 'أبيض', 'أسود', 'بواقي متوفرة', 'أصناف منخفضة', 'أكبر من 2 متر'];
+const QUESTIONS = [
+  'كم المتبقي طولاً ومساحة؟',
+  'كم الأرباح والإيرادات؟',
+  'ما أكثر صنف مبيعاً؟',
+  'من أكبر عميل / مشروع؟',
+  'كم لوح متوفر أكبر من 2 متر؟',
+  'هل يوجد بواقي مقصوصة؟',
+];
 
-export function ArabicInquiryBar({ onSearch }: { onSearch: (f: InquiryFilter) => void }) {
+interface ArabicInquiryBarProps {
+  boards: BoardWithStock[];
+  summary: DashboardSummary;
+  onSearch: (f: InquiryFilter) => void;
+  onInspectBoard: (b: BoardWithStock) => void;
+}
+
+export function ArabicInquiryBar({ boards, summary, onSearch, onInspectBoard }: ArabicInquiryBarProps) {
   const [text, setText] = useState('');
-
-  const submit = (raw: string) => {
-    const query = raw.trim();
-    if (!query) return;
-    onSearch(parseArabicInquiry(query));
-  };
+  const answer = useMemo(() => answerArabicInquiry(text, boards, summary), [text, boards, summary]);
 
   return (
     <div className={styles.wrap}>
-      <form
-        className={styles.bar}
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit(text);
-        }}
-      >
-        <Search size={19} className={styles.icon} />
-        <input
-          className={styles.input}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="اسأل عن أي لوح أو مقاس... مثال: ألواح كالاكاتا أكبر من 2 متر"
-        />
-        <Button type="submit" size="sm">عرض على المخطط</Button>
-      </form>
+      <div className={styles.head}>
+        <Sparkles size={15} className={styles.sp} />
+        <strong>مساعد الاستعلام الفوري</strong>
+        <span className={styles.hint}>— اسأل عن الأرباح، المبيعات، العملاء، المقاسات، أو الألوان</span>
+      </div>
+      <div className={styles.bar}>
+        <Search size={18} className={styles.icon} />
+        <input className={styles.input} value={text} onChange={(e) => setText(e.target.value)} placeholder="اكتب سؤالك هنا أو اختر أحد الأسئلة الجاهزة بالأسفل..." />
+        {text && <button type="button" className={styles.clr} onClick={() => setText('')} aria-label="مسح"><X size={16} /></button>}
+      </div>
       <div className={styles.chips}>
-        {CHIPS.map((c) => (
-          <button key={c} type="button" className={styles.chip} onClick={() => submit(c)}>
-            {c}
-          </button>
+        {QUESTIONS.map((q) => (
+          <button key={q} type="button" className={`${styles.chip} ${text === q ? styles.on : ''}`} onClick={() => setText(q)}>{q}</button>
         ))}
       </div>
+      {text.trim() && <LiveAnswerCard answer={answer} onClear={() => setText('')} onOpenExplorer={onSearch} onInspectBoard={onInspectBoard} />}
     </div>
   );
 }

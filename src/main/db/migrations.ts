@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS staff (
   credential_enc TEXT,
   role TEXT NOT NULL,
   is_active INTEGER NOT NULL DEFAULT 1,
+  avatar_data TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -143,6 +144,20 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS app_errors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  severity TEXT NOT NULL,
+  source TEXT NOT NULL,
+  code TEXT NOT NULL,
+  message TEXT NOT NULL,
+  stack TEXT,
+  context_json TEXT,
+  occurrences INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'open',
+  last_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS app_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -156,5 +171,12 @@ export function runMigrations(sqlite: Database.Database): void {
   const cols = sqlite.pragma('table_info(staff)') as { name: string }[];
   if (!cols.some((c) => c.name === 'credential_enc')) {
     sqlite.exec('ALTER TABLE staff ADD COLUMN credential_enc TEXT');
+  }
+  if (!cols.some((c) => c.name === 'avatar_data')) {
+    sqlite.exec('ALTER TABLE staff ADD COLUMN avatar_data TEXT');
+  }
+  const pieceCols = sqlite.pragma('table_info(board_pieces)') as { name: string }[];
+  if (!pieceCols.some((c) => c.name === 'shape_json')) {
+    sqlite.exec('ALTER TABLE board_pieces ADD COLUMN shape_json TEXT');
   }
 }

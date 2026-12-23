@@ -1,5 +1,6 @@
 .card { display: flex; flex-direction: column; gap: 12px; }
 .title { margin: 0; font-size: var(--text-lg); }
+.titleRow { display: inline-flex; align-items: center; gap: 6px; }
 .ok { margin: 0; color: var(--status-ok-text); font-size: var(--text-sm); }
 .list { display: flex; flex-direction: column; gap: 8px; }
 

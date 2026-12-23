@@ -1,0 +1,22 @@
+.bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px; background: var(--bg-surface);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+}
+
+.tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 14px; border-radius: var(--radius-sm);
+  border: 1px solid transparent; background: transparent;
+  color: var(--text-secondary); font-size: var(--text-sm); font-weight: 600;
+  cursor: pointer; transition: background 0.16s, color 0.16s, border-color 0.16s;
+}
+
+.tab:hover { background: var(--bg-surface-alt); color: var(--text-primary); }
+.active { background: var(--sdn-lime-soft); color: var(--sdn-lime-text); border-color: var(--sdn-lime); }
+
+.badge {
+  padding: 1px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 700;
+  background: var(--bg-surface-hover); color: var(--text-primary);
+}
+.danger { background: var(--status-err-bg); color: var(--status-err-text); }

@@ -1,49 +1,48 @@
-import { useState } from 'react';
-import { ImagePlus } from 'lucide-react';
-import type { ColorSurface, PatternType } from '../../../../shared/types/inventory';
-import { Button } from '../../../components/common/Button/Button';
-import { Input } from '../../../components/common/Input/Input';
-import { Select } from '../../../components/common/Select/Select';
-import { SurfaceSwatch } from '../../../components/common/SurfaceSwatch/SurfaceSwatch';
+import { useEffect, useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
+import type { ColorSurface, CustomPatternDef, PatternType } from '../../../../shared/types/inventory';
+import { Badge } from '../../../components/common/Badge/Badge';
+import { SlabSvgSurface } from '../../../components/common/SlabSvgSurface/SlabSvgSurface';
+import type { ColorPreset } from '../../../utils/colorPresets';
+import { fuzzyMatchArabic } from '../../../utils/normalizeArabic';
+import { getPatternLabelAr } from '../../../utils/patternCatalog';
+import { ColorStudioForm } from '../ColorStudioForm/ColorStudioForm';
+import { CustomPatternModal } from '../CustomPatternModal/CustomPatternModal';
 import styles from './ColorsTab.module.css';
 
 interface ColorsTabProps {
-  colors: ColorSurface[]; readOnly: boolean; onChanged: () => void;
-  onToast: (msg: string, tone: 'ok' | 'err') => void;
+  colors: ColorSurface[]; readOnly: boolean; onChanged: () => void; onToast: (msg: string, tone: 'ok' | 'err') => void;
 }
 
 export function ColorsTab({ colors, readOnly, onChanged, onToast }: ColorsTabProps) {
-  const [name, setName] = useState('');
-  const [pattern, setPattern] = useState<PatternType>('bold_veins');
-  const [baseHex, setBaseHex] = useState('#e8e5dd');
-  const [secHex, setSecHex] = useState('#756d63');
-  const [accHex, setAccHex] = useState('#b53838');
-  const [imgPath, setImgPath] = useState<string | null>(null);
+  const [name, setName] = useState(''); const [pattern, setPattern] = useState<PatternType>('bold_veins');
+  const [customDef, setCustomDef] = useState<CustomPatternDef | null>(null);
+  const [baseHex, setBaseHex] = useState('#F4F3EE'); const [secHex, setSecHex] = useState('#7A838E'); const [accHex, setAccHex] = useState('#C59D3C');
+  const [imgPath, setImgPath] = useState<string | null>(null); const [customPatterns, setCustomPatterns] = useState<CustomPatternDef[]>([]);
+  const [modalOpen, setModalOpen] = useState(false); const [query, setQuery] = useState('');
 
+  useEffect(() => { window.sdnApi.inventory.listCustomPatterns?.()?.then((rows) => setCustomPatterns(Array.isArray(rows) ? rows : [])).catch(() => {}); }, []);
+  const filtered = useMemo(() => colors.filter((c) => fuzzyMatchArabic(query, `${c.primaryName} ${getPatternLabelAr(c, customPatterns)}`)), [colors, query, customPatterns]);
+  const applyPreset = (pr: ColorPreset) => { setName(pr.name); setPattern(pr.patternType); setCustomDef(null); setBaseHex(pr.baseHex); setSecHex(pr.secondaryHex); setAccHex(pr.accentHex); setImgPath(null); };
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await window.sdnApi.inventory.createColor({ primaryName: name, patternType: imgPath ? 'custom_image' : pattern, baseHex, secondaryHex: secHex, accentHex: accHex, swatchImageSourcePath: imgPath });
-      setName(''); setImgPath(null); onChanged(); onToast('تم حفظ اللون / الخامة بنجاح', 'ok');
+      await window.sdnApi.inventory.createColor({ primaryName: name, patternType: imgPath ? 'custom_image' : pattern, baseHex, secondaryHex: secHex, accentHex: accHex, variantsJson: customDef ? JSON.stringify({ customPattern: customDef }) : null, swatchImageSourcePath: imgPath });
+      setName(''); setImgPath(null); onChanged(); onToast('تم حفظ اللون / الخامة في المكتبة بنجاح', 'ok');
     } catch (err) { onToast(err instanceof Error ? err.message : 'فشل الحفظ', 'err'); }
   };
-
   return (
     <div className={styles.wrap}>
-      {!readOnly && (
-        <form className={styles.form} onSubmit={save}>
-          <Input label="اسم اللون / التركيبة" value={name} onChange={(e) => setName(e.target.value)} placeholder="أسود خطي بعروق حمراء" required />
-          <Select label="النمط" value={pattern} onChange={(e) => setPattern(e.target.value as PatternType)}>
-            <option value="solid">سادة</option><option value="linear_grain">خطي / خشبي</option><option value="light_veins">عروق خفيفة</option><option value="bold_veins">عروق بارزة</option><option value="speckled_mosaic">حبيبي / موزاييك</option><option value="quartz">كوارتز</option><option value="dual_core">لون مزدوج</option>
-          </Select>
-          <input type="color" value={baseHex} onChange={(e) => setBaseHex(e.target.value)} title="أساسي" className={styles.pick} />
-          <input type="color" value={secHex} onChange={(e) => setSecHex(e.target.value)} title="ثانوي" className={styles.pick} />
-          <input type="color" value={accHex} onChange={(e) => setAccHex(e.target.value)} title="إضافي" className={styles.pick} />
-          <Button variant="secondary" size="sm" onClick={async () => setImgPath(await window.sdnApi.inventory.pickSwatchImage())}><ImagePlus size={15} /></Button>
-          <Button type="submit" size="sm">إضافة</Button>
-        </form>
-      )}
-      <div className={styles.grid}>{colors.map((c) => <div key={c.id} className={styles.item}><SurfaceSwatch color={c} height={54} /><strong className={styles.name}>{c.primaryName}</strong><span className={styles.meta}>{c.patternType}</span></div>)}</div>
+      {!readOnly && <ColorStudioForm name={name} pattern={pattern} customDef={customDef} baseHex={baseHex} secHex={secHex} accHex={accHex} imgPath={imgPath} customPatterns={customPatterns} onName={setName} onPattern={(pt, def) => { setPattern(pt); setCustomDef(def ?? null); setImgPath(null); }} onBase={setBaseHex} onSec={setSecHex} onAcc={setAccHex} onPickImage={() => void window.sdnApi.inventory.pickSwatchImage().then((p) => { if (p) setImgPath(p); })} onClearImage={() => setImgPath(null)} onPreset={applyPreset} onAddPattern={() => setModalOpen(true)} onSubmit={(e) => void save(e)} />}
+      <div className={styles.libHead}><strong>مكتبة الألوان المحفوظة ({filtered.length})</strong><div className={styles.searchWrap}><Search size={14} className={styles.sIc} /><input className={styles.search} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث باسم اللون أو النمط..." /></div></div>
+      <div className={styles.grid}>{filtered.map((c) => (
+        <article key={c.id} className={styles.item}>
+          <SlabSvgSurface color={c} height={66} />
+          <strong className={styles.name}>{c.primaryName}</strong>
+          <div className={styles.metaRow}><Badge tone="neutral">{getPatternLabelAr(c, customPatterns)}</Badge><div className={styles.dots}><span style={{ background: c.baseHex }} />{c.secondaryHex && <span style={{ background: c.secondaryHex }} />}{c.accentHex && <span style={{ background: c.accentHex }} />}</div></div>
+        </article>
+      ))}</div>
+      <CustomPatternModal open={modalOpen} baseHex={baseHex} secHex={secHex} accHex={accHex} onClose={() => setModalOpen(false)} onSaved={(all, created) => { setCustomPatterns(all); if (created) { setPattern(created.id); setCustomDef(created); } onToast(`تم حفظ النمط: ${created.nameAr}`, 'ok'); }} onError={(m) => onToast(m, 'err')} />
     </div>
   );
 }

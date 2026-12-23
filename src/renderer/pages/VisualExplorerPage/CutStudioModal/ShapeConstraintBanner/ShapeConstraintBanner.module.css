@@ -1,0 +1,17 @@
+.banner {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  padding: 7px 10px; border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--status-info-bg) 75%, var(--bg-surface-alt));
+  border: 1px solid color-mix(in srgb, var(--status-info-text) 35%, transparent);
+  font-size: 0.71rem; color: var(--text-primary);
+}
+.msg { display: inline-flex; align-items: center; gap: 6px; color: var(--status-info-text); font-weight: 600; }
+.tabs { display: inline-flex; align-items: center; gap: 5px; }
+.pill {
+  padding: 3px 9px; border-radius: 6px; font-size: 0.69rem; font-weight: 700; cursor: pointer;
+  border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--text-secondary);
+}
+.active {
+  background: var(--sdn-lime); color: var(--text-on-lime);
+  border-color: color-mix(in srgb, var(--sdn-lime) 80%, #000);
+}

@@ -19,6 +19,7 @@ export function BoardHistoryModal({ board, onClose }: { board: BoardWithStock | 
   return (
     <Modal open={Boolean(board)} title={board ? `سجل الصنف: ${board.name}` : ''} wide onClose={onClose}>
       <div className={styles.wrap}>
+        {board && <div className={styles.row}><span>إجمالي الطول المتبقي: <strong><span className="num">{board.totalAvailableMeters1d}</span> م</strong></span><span>إجمالي المساحة المتبقية: <strong><span className="num">{board.totalAvailableSqm}</span> م²</strong></span><span>كامل: <strong className="num">{board.wholeQty}</strong></span><span>بواقي: <strong className="num">{board.partialCount}</strong></span></div>}
         <h4 className={styles.h}>حركات الوارد والمنصرف ({entries.length})</h4>
         <div className={styles.list}>
           {entries.map((e) => (
