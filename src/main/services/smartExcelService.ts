@@ -1,10 +1,13 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
 import { eq } from 'drizzle-orm';
 import { getLiveDb, getWriteSqlite } from '../db/connection';
 import { boards, categories, clients, colors, stockIn, stockOut, suppliers } from '../db/schema';
 import { writeAuditLog } from '../db/helpers';
 import { clearBusinessTablesOnly, createSafetyBackup } from './businessImportService';
+import { inferColorVisual } from './excelColorInfer';
 import type {
   BusinessImportMode,
   ExcelImportInspection,
@@ -17,6 +20,7 @@ import type {
 
 const FIELD_PATTERNS: Array<{ key: SmartFieldKey; re: RegExp }> = [
   { key: 'skuCode', re: /^(sku|code|item.?code|id|ref)|كود|رمز|رقم الصنف|الباركود/i },
+  { key: 'movementCode', re: /movement.?code|رقم الحرك/i },
   { key: 'invoiceNo', re: /invoice|inv\b|wo\b|order.?no|bill|receipt|فاتور|امر.?عمل|إيصال|ايصال|مستند/i },
   { key: 'batchNumber', re: /batch|lot|تشغيل|دفع/i },
   { key: 'date', re: /date|تاريخ|التاريخ|وقت/i },
@@ -26,13 +30,16 @@ const FIELD_PATTERNS: Array<{ key: SmartFieldKey; re: RegExp }> = [
   { key: 'sellingPrice', re: /sell|retail|سعر.?البيع|بيع/i },
   { key: 'total', re: /total|amount|grand|اجمال|إجمال|المبلغ|صافي|قيمه|قيمة/i },
   { key: 'unitPrice', re: /unit.?price|price|rate|سعر.?الوحد|السعر|سعر/i },
-  { key: 'qty', re: /qty|quant|stock|balance|count|كمي|العدد|عدد|الرصيد|رصيد|الالواح|الألواح|مخزون/i },
+  { key: 'openingBalance', re: /opening|initial|اول.?المد|افتتاحي/i },
+  { key: 'reorderLevel', re: /reorder|min.?stock|threshold|حد.?الطلب|اعاد[هة].?الطلب|الحد.?الادن/i },
+  { key: 'qty', re: /^(?!.*حال[هة]).*(qty|quant|stock|balance|count|كمي|العدد|عدد|الرصيد|رصيد|الالواح|الألواح)/i },
   { key: 'dimensions', re: /dim|size|مقاس|ابعاد|أبعاد/i },
   { key: 'lengthCm', re: /length|\blen\b|طول|الطول/i },
   { key: 'widthCm', re: /width|عرض|العرض/i },
   { key: 'thicknessCm', re: /thick|سمك|سُمك|السماك/i },
   { key: 'category', re: /categor|group|فئ|تصنيف|مجموع|نوع اللوح/i },
   { key: 'materialType', re: /material|خام|الماده|المادة/i },
+  { key: 'name', re: /name|title|desc|board|product|item|اسم|الصنف|وصف|المنتج|اللوح/i },
   { key: 'color', re: /color|colour|shade|texture|finish|لون|اللون|نقش|عروق|تركيبه|تركيبة/i },
   { key: 'supplier', re: /supplier|vendor|company|factory|مورد|المورد|شرك|مصنع/i },
   { key: 'client', re: /client|customer|project|workshop|buyer|عميل|العميل|مشروع|ورش|جهه|جهة|مشتري/i },
@@ -40,7 +47,6 @@ const FIELD_PATTERNS: Array<{ key: SmartFieldKey; re: RegExp }> = [
   { key: 'phone', re: /phone|mobile|tel|whatsapp|هاتف|جوال|تليفون|رقم/i },
   { key: 'email', re: /email|mail|بريد|ايميل|إيميل/i },
   { key: 'notes', re: /note|remark|comment|ملاحظ|تفاصيل|بيان/i },
-  { key: 'name', re: /name|title|desc|board|product|item|اسم|الصنف|وصف|المنتج|اللوح/i },
 ];
 
 function norm(s: unknown): string {
@@ -51,15 +57,19 @@ function cellText(v: ExcelJS.CellValue): string {
   if (v == null) return '';
   if (typeof v === 'object') {
     if (v instanceof Date) return v.toISOString().slice(0, 10);
-    if ('result' in v && v.result != null) return cellText(v.result as ExcelJS.CellValue);
-    if ('text' in v && v.text != null) return String(v.text);
-    if ('richText' in v && Array.isArray(v.richText)) return v.richText.map((x) => x.text).join('');
+    if ('result' in v) return v.result != null ? cellText(v.result as ExcelJS.CellValue) : '';
+    if ('formula' in v || 'sharedFormula' in v || 'error' in v) return '';
+    if ('richText' in v && Array.isArray(v.richText)) return v.richText.map((x) => x.text ?? '').join('').trim();
+    if ('text' in v && v.text != null) return cellText(v.text as ExcelJS.CellValue);
+    return '';
   }
-  return String(v).trim();
+  const s = String(v).trim();
+  return s === '[object Object]' ? '' : s;
 }
 
 function toNum(s: string, fallback = 0): number {
   const clean = s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[^\d.-]/g, '');
+  if (!clean || clean === '-' || clean === '.') return fallback;
   const n = Number(clean);
   return Number.isFinite(n) ? n : fallback;
 }
@@ -83,7 +93,7 @@ function parseDim(s: string): { l: number; w: number; t: number } | null {
 }
 
 function matchHeader(header: string): SmartFieldKey | '' {
-  const h = header.trim();
+  const h = norm(header);
   if (!h) return '';
   for (const fp of FIELD_PATTERNS) {
     if (fp.re.test(h)) return fp.key;
@@ -109,7 +119,7 @@ function detectHeaderRow(rows: string[][]): number {
 
 function detectEntity(sheetName: string, mappedKeys: Set<SmartFieldKey>): SmartSheetEntity {
   const n = norm(sheetName);
-  if (/ملخص|داش|لوح|summary|dashboard|kpi|report|تقرير/.test(n)) return 'ignore';
+  if (/لوحه التحكم|تحكم|ملخص|داش|قوائم|summary|dashboard|kpi|report|تقرير|lists|lookup/.test(n)) return 'ignore';
   if (/وارد|مشتري|stock.?in|purchase|inward|incoming/.test(n)) return 'stock_in';
   if (/منصرف|مبيع|صادر|stock.?out|sale|sales|outward|dispatch/.test(n)) return 'stock_out';
   if (/مورد|vendor|supplier/.test(n) && !mappedKeys.has('skuCode') && !mappedKeys.has('qty')) return 'suppliers';
@@ -130,15 +140,53 @@ function extractSheetRows(ws: ExcelJS.Worksheet): string[][] {
   const maxCols = Math.min(30, ws.columnCount || 0);
   ws.eachRow({ includeEmpty: false }, (row) => {
     const vals: string[] = [];
-    for (let c = 1; c <= maxCols; c++) vals.push(cellText(row.getCell(c).value));
+    for (let c = 1; c <= maxCols; c++) {
+      const cell = row.getCell(c);
+      const isSlave = cell.isMerged && cell.master && cell.master.address !== cell.address;
+      vals.push(isSlave ? '' : cellText(cell.value));
+    }
     if (vals.some((v) => v.length > 0)) out.push(vals);
   });
   return out;
 }
 
-export async function inspectAnyExcelWorkbook(filePath: string): Promise<ExcelImportInspection> {
+async function readWorkbookSafely(filePath: string): Promise<ExcelJS.Workbook> {
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.readFile(filePath);
+  try {
+    await wb.xlsx.readFile(filePath);
+    return wb;
+  } catch {
+    // Fallback: strip drawings/charts/VML that trigger ExcelJS "reading 'anchors'" crashes
+    const zip = await JSZip.loadAsync(fs.readFileSync(filePath));
+    for (const name of Object.keys(zip.files)) {
+      if (/^xl\/(drawings|charts|media|comments|threadedComments)\//i.test(name)) {
+        zip.remove(name);
+      } else if (/^xl\/worksheets\/[^/]+\.xml$/i.test(name)) {
+        const xml = await zip.file(name)!.async('string');
+        zip.file(
+          name,
+          xml
+            .replace(/<drawing\b[^>]*\/>/gi, '')
+            .replace(/<legacyDrawing\b[^>]*\/>/gi, '')
+            .replace(/<legacyDrawingHF\b[^>]*\/>/gi, ''),
+        );
+      } else if (/^xl\/worksheets\/_rels\/[^/]+\.rels$/i.test(name)) {
+        const rels = await zip.file(name)!.async('string');
+        zip.file(
+          name,
+          rels.replace(/<Relationship\b[^>]*Type="[^"]*(drawing|vmlDrawing|comments|threadedComment)[^"]*"[^>]*\/>/gi, ''),
+        );
+      }
+    }
+    const cleanBuf = await zip.generateAsync({ type: 'nodebuffer' });
+    const cleanWb = new ExcelJS.Workbook();
+    await cleanWb.xlsx.load(cleanBuf as unknown as ArrayBuffer);
+    return cleanWb;
+  }
+}
+
+export async function inspectAnyExcelWorkbook(filePath: string): Promise<ExcelImportInspection> {
+  const wb = await readWorkbookSafely(filePath);
   const sheets: SmartSheetPreview[] = [];
 
   for (const ws of wb.worksheets) {
@@ -154,7 +202,12 @@ export async function inspectAnyExcelWorkbook(filePath: string): Promise<ExcelIm
       if (m) mappedSet.add(m);
     });
     const entity = detectEntity(ws.name, mappedSet);
-    const dataRows = rows.slice(hIdx + 1).filter((r) => r.some((c) => c.trim()));
+    const dataRows = rows.slice(hIdx + 1).filter((r) => {
+      const nonEmpty = r.map((c) => c.trim()).filter(Boolean);
+      if (nonEmpty.length === 0) return false;
+      const first = norm(nonEmpty[0]);
+      return !/^(الاجمالي|اجمالي|المجموع|مجموع|total|grand.?total|sum)/.test(first);
+    });
     sheets.push({
       name: ws.name,
       rowCount: dataRows.length,
@@ -174,8 +227,7 @@ export async function executeSmartExcelImport(
   defaultBackupsDir: string,
   actor: { id: number | null; fullName: string },
 ): Promise<SmartImportExecutionResult> {
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.readFile(payload.sourcePath);
+  const wb = await readWorkbookSafely(payload.sourcePath);
   const safetyBackupName = payload.mode === 'replace' ? createSafetyBackup(defaultBackupsDir, actor) : undefined;
   const live = getLiveDb();
   const sqlite = getWriteSqlite();
@@ -219,11 +271,12 @@ export async function executeSmartExcelImport(
       const ins = live.insert(categories).values({ name: name.trim(), materialType: mat }).returning().get();
       catCache.set(k, ins.id); res.categoriesAdded += 1; return ins.id;
     };
-    const ensureColor = (name: string): number | null => {
+    const ensureColor = (name: string, hintText?: string): number | null => {
       if (!name.trim()) return null;
       const k = norm(name);
       if (colCache.has(k)) return colCache.get(k)!;
-      const ins = live.insert(colors).values({ primaryName: name.trim(), baseHex: '#d8dad3', patternType: 'solid' }).returning().get();
+      const vis = inferColorVisual(`${name} ${hintText ?? ''}`);
+      const ins = live.insert(colors).values({ primaryName: name.trim(), baseHex: vis.baseHex, secondaryHex: vis.secondaryHex, patternType: vis.patternType }).returning().get();
       colCache.set(k, ins.id); res.colorsAdded += 1; return ins.id;
     };
     const ensureSup = (name: string, phone?: string, email?: string, notes?: string): number | null => {
@@ -250,83 +303,129 @@ export async function executeSmartExcelImport(
       const dim = o.dimensions ? parseDim(o.dimensions) : null;
       const mat = /خشب|wood|oak|بلوط/i.test(`${o.materialType ?? ''} ${o.category ?? ''} ${name}`) ? 'wood' : 'marble';
       const genSku = sku || `${mat === 'wood' ? 'WD' : 'MR'}-IMP-${String(res.boardsAdded + 1).padStart(3, '0')}`;
+      const lengthCm = toNum(o.lengthCm ?? '', dim?.l ?? 300);
+      const widthCm = toNum(o.widthCm ?? '', dim?.w ?? 120);
+      const thicknessCm = toNum(o.thicknessCm ?? '', dim?.t ?? 1.2);
+      const defaultSell = toNum(o.sellingPrice ?? o.unitPrice ?? '', 0);
+      const derived1d = defaultSell > 0 && lengthCm > 0 ? Number((defaultSell / (lengthCm / 100)).toFixed(2)) : null;
+      const derived2d = defaultSell > 0 && lengthCm > 0 && widthCm > 0 ? Number((defaultSell / ((lengthCm * widthCm) / 10000)).toFixed(2)) : null;
       const ins = live.insert(boards).values({
         skuCode: genSku,
         name,
         materialType: mat,
-        categoryId: o.category ? ensureCat(o.category, mat) : null,
-        colorId: o.color ? ensureColor(o.color) : null,
+        categoryId: ensureCat(o.category?.trim() || (mat === 'wood' ? 'أخشاب' : 'رخام صناعي'), mat),
+        colorId: ensureColor(o.color?.trim() || name, name),
         primarySupplierId: o.supplier ? ensureSup(o.supplier) : null,
-        lengthCm: toNum(o.lengthCm ?? '', dim?.l ?? 300),
-        widthCm: toNum(o.widthCm ?? '', dim?.w ?? 120),
-        thicknessCm: toNum(o.thicknessCm ?? '', dim?.t ?? 1.2),
+        lengthCm,
+        widthCm,
+        thicknessCm,
         defaultCost: toNum(o.cost ?? '', 0),
-        defaultSellingPrice: toNum(o.sellingPrice ?? o.unitPrice ?? '', 0),
-        pricePerMeter1d: o.price1d ? toNum(o.price1d) : null,
-        pricePerSqm2d: o.price2d ? toNum(o.price2d) : null,
+        defaultSellingPrice: defaultSell,
+        pricePerMeter1d: o.price1d ? toNum(o.price1d) : derived1d,
+        pricePerSqm2d: o.price2d ? toNum(o.price2d) : derived2d,
         openingBalance: addQty,
         wholeQty: addQty,
-        reorderLevel: 5,
+        reorderLevel: o.reorderLevel ? Math.max(1, Math.round(toNum(o.reorderLevel))) : 5,
       }).returning().get();
       skuCache.set(norm(genSku), ins.id); nameCache.set(norm(name), ins.id); res.boardsAdded += 1;
       return ins.id;
     };
 
+    const isSummaryRow = (o: Record<SmartFieldKey, string>) => {
+      const check = [o.skuCode, o.name, o.movementCode, o.invoiceNo, o.supplier, o.client]
+        .map((x) => norm(x ?? ''))
+        .some((x) => /^(الاجمالي|اجمالي|المجموع|مجموع|total|grand.?total|sum)/.test(x));
+      return check;
+    };
+
     const order: SmartSheetEntity[] = ['colors', 'suppliers', 'clients', 'boards', 'stock_in', 'stock_out'];
     for (const ent of order) {
       for (const cfg of payload.sheets.filter((s) => s.entity === ent)) {
-        const rows = sheetData(cfg);
+        const rows = sheetData(cfg).filter((o) => !isSummaryRow(o));
         if (ent === 'colors') rows.forEach((o) => ensureColor(o.name || o.color || ''));
         if (ent === 'suppliers') rows.forEach((o) => ensureSup(o.name || o.supplier || '', o.phone, o.email, o.notes));
         if (ent === 'clients') rows.forEach((o) => ensureCli(o.name || o.client || '', o.phone, o.email, o.notes));
         if (ent === 'boards') {
           rows.forEach((o) => {
             const sku = o.skuCode?.trim();
+            const bName = o.name?.trim() || o.color?.trim();
+            if (!sku && !bName) return;
             if (sku && skuCache.has(norm(sku))) { res.skippedDuplicates += 1; return; }
-            if (!sku && o.name && nameCache.has(norm(o.name))) { res.skippedDuplicates += 1; return; }
-            findOrCreateBoard(o, Math.max(0, Math.round(toNum(o.qty ?? '', 0))));
+            if (!sku && bName && nameCache.has(norm(bName))) { res.skippedDuplicates += 1; return; }
+            const openQty = Math.max(0, Math.round(toNum(o.openingBalance ?? '', 0)));
+            const curQty = Math.max(0, Math.round(toNum(o.qty ?? '', 0)));
+            findOrCreateBoard(o, openQty > 0 ? openQty : curQty);
           });
         }
+        const uniqueCode = (base: string, set: Set<string>) => {
+          let code = base, n = 2;
+          while (set.has(norm(code))) { code = `${base}-${n++}`; }
+          return code;
+        };
         if (ent === 'stock_in') {
           rows.forEach((o, idx) => {
+            if (!o.skuCode?.trim() && !o.name?.trim()) return;
             const bId = findOrCreateBoard(o, 0);
             if (!bId) return;
-            const mCode = o.invoiceNo?.trim() ? `IN-${o.invoiceNo.trim()}` : `IN-IMP-${Date.now().toString().slice(-4)}-${idx + 1}`;
-            if (exIn.has(norm(mCode))) { res.skippedDuplicates += 1; return; }
+            const bRow = live.select().from(boards).where(eq(boards.id, bId)).get();
+            const baseCode = o.movementCode?.trim() || (o.invoiceNo?.trim() ? `IN-${o.invoiceNo.trim()}` : `IN-IMP-${Date.now().toString().slice(-4)}-${idx + 1}`);
+            const mCode = uniqueCode(baseCode, exIn);
             const q = Math.max(1, Math.round(toNum(o.qty ?? '', 1)));
-            const cost = toNum(o.cost ?? o.unitPrice ?? '', 0);
-            const total = o.total ? toNum(o.total) : Number((q * cost).toFixed(2));
+            const rawCost = toNum(o.cost ?? o.unitPrice ?? '', 0);
+            const total = o.total ? toNum(o.total) : Number((q * rawCost).toFixed(2));
+            const cost = rawCost || (q > 0 ? Number((total / q).toFixed(2)) : 0);
+            const sell = toNum(o.sellingPrice ?? '', 0) || (bRow?.defaultSellingPrice ?? 0);
+            const p1d = o.price1d ? toNum(o.price1d) : (bRow?.pricePerMeter1d ?? null);
+            const p2d = o.price2d ? toNum(o.price2d) : (bRow?.pricePerSqm2d ?? null);
             live.insert(stockIn).values({
               movementCode: mCode, movementDate: toDateStr(o.date ?? ''), invoiceNumber: o.invoiceNo || null,
               boardId: bId, supplierId: o.supplier ? ensureSup(o.supplier) : null,
-              qty: q, cost: cost || (q > 0 ? Number((total / q).toFixed(2)) : 0), sellingPrice: toNum(o.sellingPrice ?? '', 0),
-              pricePerMeter1d: o.price1d ? toNum(o.price1d) : null, pricePerSqm2d: o.price2d ? toNum(o.price2d) : null,
+              qty: q, cost, sellingPrice: sell, pricePerMeter1d: p1d, pricePerSqm2d: p2d,
               totalCost: total, batchNumber: o.batchNumber || null, notes: o.notes || null, createdBy: actor.id,
             }).run();
-            const bRow = live.select().from(boards).where(eq(boards.id, bId)).get();
-            if (bRow) live.update(boards).set({ wholeQty: bRow.wholeQty + q }).where(eq(boards.id, bId)).run();
+            if (bRow) {
+              live.update(boards).set({
+                wholeQty: bRow.wholeQty + q,
+                defaultCost: bRow.defaultCost > 0 ? bRow.defaultCost : cost,
+                defaultSellingPrice: bRow.defaultSellingPrice > 0 ? bRow.defaultSellingPrice : sell,
+                pricePerMeter1d: bRow.pricePerMeter1d ?? p1d,
+                pricePerSqm2d: bRow.pricePerSqm2d ?? p2d,
+              }).where(eq(boards.id, bId)).run();
+            }
             exIn.add(norm(mCode)); res.stockInAdded += 1;
           });
         }
         if (ent === 'stock_out') {
           rows.forEach((o, idx) => {
+            if (!o.skuCode?.trim() && !o.name?.trim()) return;
             const bId = findOrCreateBoard(o, 0);
             if (!bId) return;
-            const mCode = o.invoiceNo?.trim() ? `OUT-${o.invoiceNo.trim()}` : `OUT-IMP-${Date.now().toString().slice(-4)}-${idx + 1}`;
-            if (exOut.has(norm(mCode))) { res.skippedDuplicates += 1; return; }
+            const baseCode = o.movementCode?.trim() || (o.invoiceNo?.trim() ? `OUT-${o.invoiceNo.trim()}` : `OUT-IMP-${Date.now().toString().slice(-4)}-${idx + 1}`);
+            const mCode = uniqueCode(baseCode, exOut);
             const q = Math.max(1, toNum(o.qty ?? '', 1));
-            const uPrice = toNum(o.unitPrice ?? o.sellingPrice ?? '', 0);
-            const total = o.total ? toNum(o.total) : Number((q * uPrice).toFixed(2));
+            const rawPrice = toNum(o.unitPrice ?? o.sellingPrice ?? '', 0);
+            const total = o.total ? toNum(o.total) : Number((q * rawPrice).toFixed(2));
+            const uPrice = rawPrice || (q > 0 ? Number((total / q).toFixed(2)) : 0);
             const outType = /ورش|workshop/i.test(`${o.outType ?? ''} ${o.client ?? ''}`) ? 'workshop' : 'sale';
+            const dim = o.dimensions ? parseDim(o.dimensions) : null;
+            const cutL = o.lengthCm ? toNum(o.lengthCm) : dim?.l ?? null;
+            const cutW = o.widthCm ? toNum(o.widthCm) : dim?.w ?? null;
+            const isPartial = cutL && cutL > 0 ? 1 : 0;
+            const cutMode = isPartial ? (cutW && cutW > 0 ? '2d' : '1d') : 'whole';
             live.insert(stockOut).values({
               movementCode: mCode, movementDate: toDateStr(o.date ?? ''), invoiceOrWoNumber: o.invoiceNo || null,
               boardId: bId, clientId: o.client ? ensureCli(o.client) : null,
-              outType, isPartial: 0, cutMode: 'whole', qty: q,
-              unitPrice: uPrice || (q > 0 ? Number((total / q).toFixed(2)) : 0),
-              totalPrice: total, pricingSource: 'whole_board', notes: o.notes || null, createdBy: actor.id,
+              outType, isPartial, cutMode, cutLengthCm: cutL, cutWidthCm: cutW, qty: q,
+              unitPrice: uPrice, totalPrice: total, pricingSource: isPartial ? (cutMode === '2d' ? 'sqm_2d' : 'meter_1d') : 'whole_board',
+              notes: o.notes || null, createdBy: actor.id,
             }).run();
             const bRow = live.select().from(boards).where(eq(boards.id, bId)).get();
-            if (bRow) live.update(boards).set({ wholeQty: Math.max(0, bRow.wholeQty - Math.round(q)) }).where(eq(boards.id, bId)).run();
+            if (bRow) {
+              live.update(boards).set({
+                wholeQty: Math.max(0, bRow.wholeQty - Math.round(q)),
+                defaultSellingPrice: bRow.defaultSellingPrice > 0 ? bRow.defaultSellingPrice : uPrice,
+              }).where(eq(boards.id, bId)).run();
+            }
             exOut.add(norm(mCode)); res.stockOutAdded += 1;
           });
         }
