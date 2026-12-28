@@ -92,5 +92,37 @@ export function useDevActions(onChanged: () => void, reload: () => Promise<void>
     }
   };
 
-  return { busy, runImport, runMaintenance, exportDiagnostics, copy, simulate, resolve, clearResolved };
+  const clearBusinessData = async () => {
+    setBusy('import');
+    try {
+      const r = await window.sdnApi.dev.clearBusinessData();
+      onToast('تم تفريغ جميع بيانات العمل مع الاحتفاظ بالموظفين', 'ok', {
+        subtitle: `تم حفظ نسخة أمان تلقائية: ${r.safetyBackupName}`,
+      });
+      onChanged();
+      void reload();
+    } catch (e) {
+      const m = e instanceof Error ? e.message : '';
+      onToast(/No handler registered/i.test(m) ? 'تم تحديث النظام — يرجى إعادة تشغيل التطبيق (rs في الطرفية)' : (m || 'تعذر تفريغ البيانات'), 'err');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const quickRepair = async () => {
+    setBusy('integrity_check');
+    try {
+      const r = await window.sdnApi.system.quickRepair();
+      onToast(r.messageAr, r.ok ? 'ok' : 'err');
+      onChanged();
+      void reload();
+    } catch (e) {
+      const m = e instanceof Error ? e.message : '';
+      onToast(/No handler registered/i.test(m) ? 'تم تحديث النظام — يرجى إعادة تشغيل التطبيق (rs في الطرفية)' : (m || 'تعذر الإصلاح السريع'), 'err');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return { busy, runImport, runMaintenance, exportDiagnostics, copy, simulate, resolve, clearResolved, clearBusinessData, quickRepair };
 }

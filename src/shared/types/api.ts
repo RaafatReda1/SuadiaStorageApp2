@@ -249,6 +249,7 @@ export interface SdnApi {
       auditCount: number;
     }>;
     simulateTestError: (severity: AppErrorSeverity) => Promise<AppErrorRow>;
+    clearBusinessData: () => Promise<{ safetyBackupName: string }>;
     importExcelFile: (options?: {
       useBundledTestFile?: boolean;
       replaceExisting?: boolean;
@@ -263,5 +264,6 @@ export interface SdnApi {
   system: {
     openPath: (filePath: string) => Promise<void>;
     showInFolder: (filePath: string) => Promise<void>;
+    quickRepair: () => Promise<{ ok: boolean; fixedItems: number; integrityOk: boolean; messageAr: string }>;
   };
 }

@@ -2,12 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { and, desc, eq } from 'drizzle-orm';
 import {
+  exitBackupMode,
   getActiveDbPath,
+  getBackupModeState,
   getLiveDb,
   getLiveSqlite,
   getReadDb,
   getReadSqlite,
 } from '../db/connection';
+import { runMigrations } from '../db/migrations';
+import { clearBusinessTablesOnly, createSafetyBackup } from './businessImportService';
 import { writeAuditLog } from '../db/helpers';
 import {
   appErrors,
@@ -404,4 +408,86 @@ export function simulateTestError(severity: AppErrorSeverity): AppErrorRow {
   const created = recordAppError(samples[severity]);
   if (!created) throw new Error('تعذر تسجيل الخطأ التجريبي');
   return created;
+}
+
+export function clearAllBusinessData(
+  defaultBackupsDir: string,
+  actor: { id: number | null; fullName: string },
+): { safetyBackupName: string } {
+  const safetyBackupName = createSafetyBackup(defaultBackupsDir, actor);
+  const sqlite = getLiveSqlite();
+  sqlite.transaction(() => {
+    clearBusinessTablesOnly();
+    writeAuditLog({
+      staffId: actor.id,
+      action: 'clear_business_data',
+      entityType: 'system',
+      summaryAr: `تفريغ جميع بيانات العمل مع الاحتفاظ بحسابات الموظفين والإعدادات (نسخة أمان: ${safetyBackupName})`,
+    });
+  })();
+  return { safetyBackupName };
+}
+
+export function quickRepairApp(staffId: number | null): {
+  ok: boolean;
+  fixedItems: number;
+  integrityOk: boolean;
+  messageAr: string;
+} {
+  const sqlite = getLiveSqlite();
+  const db = getLiveDb();
+  let fixedItems = 0;
+
+  if (getBackupModeState().isActive) {
+    exitBackupMode();
+    fixedItems += 1;
+  }
+
+  runMigrations(sqlite);
+  try {
+    sqlite.pragma('wal_checkpoint(TRUNCATE)');
+  } catch {
+    /* ignore */
+  }
+
+  const negBoards = sqlite.prepare('UPDATE boards SET whole_qty = 0 WHERE whole_qty < 0').run();
+  fixedItems += negBoards.changes;
+
+  const deadPieces = sqlite
+    .prepare(
+      "UPDATE board_pieces SET status = 'consumed', remaining_length_cm = 0, remaining_width_cm = 0 WHERE status = 'partial' AND (remaining_length_cm <= 0.1 OR remaining_width_cm <= 0.1)",
+    )
+    .run();
+  fixedItems += deadPieces.changes;
+
+  const resolvedErrs = db
+    .update(appErrors)
+    .set({ status: 'resolved' })
+    .where(eq(appErrors.status, 'open'))
+    .run();
+  fixedItems += resolvedErrs.changes;
+
+  let integrityOk = true;
+  try {
+    const chk = sqlite.pragma('integrity_check', { simple: true });
+    integrityOk = chk === 'ok';
+  } catch {
+    integrityOk = false;
+  }
+
+  writeAuditLog({
+    staffId,
+    action: 'quick_repair',
+    entityType: 'system',
+    summaryAr: `إصلاح سريع للتطبيق (${fixedItems} عنصر تم تصحيحه • سلامة القاعدة: ${integrityOk ? 'سليمة' : 'تحتاج مراجعة'})`,
+  });
+
+  return {
+    ok: integrityOk,
+    fixedItems,
+    integrityOk,
+    messageAr: integrityOk
+      ? `تم فحص وإصلاح التطبيق بنجاح (${fixedItems} عنصر)`
+      : 'تم الإصلاح الجزئي ولكن فحص سلامة القاعدة يحتاج مراجعة',
+  };
 }

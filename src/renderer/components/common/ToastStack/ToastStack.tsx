@@ -28,7 +28,7 @@ export function ToastStack({ toasts, onDismiss }: ToastStackProps) {
               <Ic size={19} className={styles.ic} />
               <div className={styles.body}>
                 <strong className={styles.msg}>{t.message}</strong>
-                {t.subtitle && <span className={styles.sub} dir="ltr">{t.subtitle}</span>}
+                {t.subtitle && <span className={styles.sub}>{t.subtitle}</span>}
                 {(t.actionLabel || t.secondaryLabel) && (
                   <div className={styles.actions}>
                     {t.actionLabel && <button className={styles.actBtn} onClick={() => { t.onAction?.(); onDismiss(t.id); }}>{t.actionLabel}</button>}

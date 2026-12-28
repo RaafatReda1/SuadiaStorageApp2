@@ -1,0 +1,17 @@
+{
+  "backupId": "bkp-1798116548521",
+  "folderName": "auto_before_import_2026-12-24_12-49-08",
+  "folderPath": "D:\\React\\SuadiaStorageApp\\backups\\auto_before_import_2026-12-24_12-49-08",
+  "dbFileName": "snapshot.db",
+  "createdAt": "2026-12-24T12:49:08.521Z",
+  "createdByName": "مدير المخزون",
+  "notes": "نسخة أمان تلقائية قبل استبدال بيانات العمل",
+  "filterSummaryAr": "نسخة شاملة لجميع البيانات",
+  "filter": {},
+  "counts": {
+    "boards": 10,
+    "boardPieces": 3,
+    "stockIn": 5,
+    "stockOut": 8
+  }
+}

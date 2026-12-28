@@ -1,4 +1,4 @@
-import { BookOpen, LogOut, Moon, Sun } from 'lucide-react';
+import { BookOpen, LogOut, Moon, Sun, Wrench } from 'lucide-react';
 import type { StaffUser } from '../../../../shared/types/auth';
 import { ROLE_LABELS_AR } from '../../../utils/rolePermissions';
 import { Badge } from '../../common/Badge/Badge';
@@ -7,14 +7,19 @@ import styles from './TopBar.module.css';
 
 interface TopBarProps {
   title: string; user: StaffUser; theme: 'light' | 'dark';
-  onToggleTheme: () => void; onLogout: () => void; onOpenGuide: () => void; onPickAvatar?: () => void;
+  onToggleTheme: () => void; onLogout: () => void; onOpenGuide: () => void; onPickAvatar?: () => void; onQuickRepair?: () => void;
 }
 
-export function TopBar({ title, user, theme, onToggleTheme, onLogout, onOpenGuide, onPickAvatar }: TopBarProps) {
+export function TopBar({ title, user, theme, onToggleTheme, onLogout, onOpenGuide, onPickAvatar, onQuickRepair }: TopBarProps) {
   return (
     <header className={styles.bar}>
       <h1 className={styles.title}>{title}</h1>
       <div className={styles.actions} data-tour="topbar-actions">
+        {onQuickRepair && (
+          <button type="button" className={styles.guideBtn} onClick={onQuickRepair} title="فحص وإصلاح سريع للتطبيق عند حدوث أي خطأ">
+            <Wrench size={14} /><span>إصلاح سريع</span>
+          </button>
+        )}
         <button className={styles.guideBtn} onClick={onOpenGuide} title="دليل الاستخدام">
           <BookOpen size={15} />
           <span>دليل الاستخدام</span>

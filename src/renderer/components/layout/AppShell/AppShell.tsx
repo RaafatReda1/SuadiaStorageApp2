@@ -14,7 +14,7 @@ interface AppShellProps {
   user: StaffUser; activePage: AppPageId; pageTitle: string; theme: 'light' | 'dark';
   backupMode: BackupModeState; onSelectPage: (id: AppPageId) => void; onToggleTheme: () => void;
   onLogout: () => void; onExitBackup: () => void; onOpenGuide: () => void;
-  onSaveAvatar?: (dataUrl: string | null) => Promise<void>; onError?: (msg: string) => void; children: ReactNode;
+  onSaveAvatar?: (dataUrl: string | null) => Promise<void>; onQuickRepair?: () => void; onError?: (msg: string) => void; children: ReactNode;
 }
 
 export function AppShell(p: AppShellProps) {
@@ -26,7 +26,7 @@ export function AppShell(p: AppShellProps) {
       <Sidebar user={p.user} active={p.activePage} collapsed={collapsed} onSelect={p.onSelectPage} onToggleCollapse={() => setCollapsed((c) => !c)} onPickAvatar={openAvatar} />
       <div className={styles.main}>
         {p.backupMode.isActive && p.backupMode.manifest && <BackupModeBanner manifest={p.backupMode.manifest} onExit={p.onExitBackup} />}
-        <TopBar title={p.pageTitle} user={p.user} theme={p.theme} onToggleTheme={p.onToggleTheme} onLogout={p.onLogout} onOpenGuide={p.onOpenGuide} onPickAvatar={openAvatar} />
+        <TopBar title={p.pageTitle} user={p.user} theme={p.theme} onToggleTheme={p.onToggleTheme} onLogout={p.onLogout} onOpenGuide={p.onOpenGuide} onPickAvatar={openAvatar} onQuickRepair={p.onQuickRepair} />
         <main className={styles.content}>
           <AnimatePresence mode="wait">
             <motion.div

@@ -28,11 +28,11 @@ export function DevToolsPage({ reloadKey, onChanged, onToast }: DevToolsPageProp
 
   return (
     <div className={styles.page}>
-      <div data-tour="dev-health"><DevHealthHeader stats={stats} loading={loading} onRefresh={() => void reload()} onExport={() => void act.exportDiagnostics()} /></div>
+      <div data-tour="dev-health"><DevHealthHeader stats={stats} loading={loading} onRefresh={() => void reload()} onExport={() => void act.exportDiagnostics()} onQuickRepair={() => void act.quickRepair()} onClearBusinessData={() => void act.clearBusinessData()} /></div>
       <div data-tour="dev-tabs"><DevTabBar active={tab} onChange={setTab} openErrorCount={openCount} auditCount={logs.length} /></div>
       {tab === 'errors' && <ErrorLogPanel errors={errors} onInspect={setSelErr} onResolve={(id) => void act.resolve(id)} onClearResolved={() => void act.clearResolved()} onSimulate={(s) => void act.simulate(s)} />}
       {tab === 'audit' && <AuditLogPanel logs={logs} onInspect={setSelLog} />}
-      {tab === 'database' && <DbOverviewPanel stats={stats} busy={act.busy} onMaintenance={(a) => void act.runMaintenance(a)} onReimportTest={() => void act.runImport(true)} onImportCustom={() => void act.runImport(false)} onCopy={act.copy} onShowFolder={(p) => void window.sdnApi.system.showInFolder(p)} />}
+      {tab === 'database' && <DbOverviewPanel stats={stats} busy={act.busy} onMaintenance={(a) => void act.runMaintenance(a)} onReimportTest={() => void act.runImport(true)} onImportCustom={() => void act.runImport(false)} onClearBusinessData={() => void act.clearBusinessData()} onCopy={act.copy} onShowFolder={(p) => void window.sdnApi.system.showInFolder(p)} />}
       {tab === 'runtime' && <RuntimeSpecsPanel stats={stats} />}
       <ErrorDetailModal error={selErr} onClose={() => setSelErr(null)} onCopy={(t) => act.copy(t, 'تقرير الخطأ')} onResolve={(id) => void act.resolve(id)} />
       <AuditDetailModal log={selLog} onClose={() => setSelLog(null)} onCopy={(t) => act.copy(t, 'بيانات JSON')} />

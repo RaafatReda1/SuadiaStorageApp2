@@ -75,12 +75,14 @@ import {
 } from '../services/smartExcelService';
 import { importExcelWorkbook } from '../services/excelImportService';
 import {
+  clearAllBusinessData,
   clearResolvedErrors,
   exportDiagnosticsBundle,
   getErrorCounts,
   getSystemRuntimeInfo,
   getTableCounts,
   listAppErrors,
+  quickRepairApp,
   recordAppError,
   resolveAppError,
   runDbMaintenance,
@@ -638,6 +640,14 @@ export function registerIpcHandlers(): void {
       .run();
   });
 
+  handleSafe('sdn:dev:clearBusinessData', () => {
+    const user = requireRole(['developer']);
+    return clearAllBusinessData(defaultBackupsDir, {
+      id: user.id,
+      fullName: user.fullName,
+    });
+  });
+
   ipcMain.handle('sdn:system:openPath', async (_e, filePath: string) => {
     requireAuth();
     if (filePath) await shell.openPath(filePath);
@@ -646,5 +656,10 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('sdn:system:showInFolder', (_e, filePath: string) => {
     requireAuth();
     if (filePath) shell.showItemInFolder(filePath);
+  });
+
+  handleSafe('sdn:system:quickRepair', () => {
+    const user = getCurrentUser();
+    return quickRepairApp(user?.id ?? null);
   });
 }

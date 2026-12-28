@@ -1,17 +1,17 @@
-import { Activity, AlertOctagon, Database, Download, FileText, RefreshCw, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { Activity, AlertOctagon, Database, Download, FileText, RefreshCw, ShieldCheck, Trash2, Wrench } from 'lucide-react';
 import type { DevStats } from '../../../../shared/types/api';
 import { Button } from '../../../components/common/Button/Button';
 import { formatBytes, formatUptime } from '../../../utils/formatBytes';
 import styles from './DevHealthHeader.module.css';
 
 interface DevHealthHeaderProps {
-  stats: DevStats | null;
-  loading: boolean;
-  onRefresh: () => void;
-  onExport: () => void;
+  stats: DevStats | null; loading: boolean; onRefresh: () => void; onExport: () => void;
+  onQuickRepair: () => void; onClearBusinessData: () => void;
 }
 
-export function DevHealthHeader({ stats, loading, onRefresh, onExport }: DevHealthHeaderProps) {
+export function DevHealthHeader({ stats, loading, onRefresh, onExport, onQuickRepair, onClearBusinessData }: DevHealthHeaderProps) {
+  const [confirmClear, setConfirmClear] = useState(false);
   const ec = stats?.errorCounts;
   const openErrors = (ec?.openCrashes ?? 0) + (ec?.openErrors ?? 0) + (ec?.openWarnings ?? 0);
   const health = (ec?.openCrashes ?? 0) > 0 || (stats?.runtime && !stats.runtime.integrityOk) ? 'crash' : openErrors > 0 ? 'warn' : 'ok';
@@ -21,13 +21,16 @@ export function DevHealthHeader({ stats, loading, onRefresh, onExport }: DevHeal
     <section className={styles.wrap}>
       <div className={styles.top}>
         <div className={styles.titleBlock}>
-          <div className={styles.titleRow}>
-            <h2 className={styles.title}>مركز تشخيص النظام والمطور</h2>
-            <span className={`${styles.health} ${styles[health]}`}><i className={styles.dot} />{healthText}</span>
-          </div>
+          <div className={styles.titleRow}><h2 className={styles.title}>مركز تشخيص النظام والمطور</h2><span className={`${styles.health} ${styles[health]}`}><i className={styles.dot} />{healthText}</span></div>
           <p className={styles.sub}>مراقبة الأخطاء والانهيارات، سلامة قاعدة البيانات المحلية، وسجل الأحداث الأمنية</p>
         </div>
         <div className={styles.actions}>
+          <Button variant="primary" size="sm" onClick={onQuickRepair}><Wrench size={15} /><span>إصلاح سريع للتطبيق</span></Button>
+          {!confirmClear ? (
+            <Button variant="danger" size="sm" onClick={() => setConfirmClear(true)}><Trash2 size={15} /><span>تفريغ بيانات العمل</span></Button>
+          ) : (
+            <><Button variant="danger" size="sm" onClick={() => { setConfirmClear(false); onClearBusinessData(); }}>تأكيد مسح المخزون (حفظ الموظفين)</Button><Button variant="ghost" size="sm" onClick={() => setConfirmClear(false)}>إلغاء</Button></>
+          )}
           <Button variant="secondary" size="sm" onClick={onExport}><Download size={15} /><span>تصدير حزمة التشخيص</span></Button>
           <Button variant="ghost" size="sm" onClick={onRefresh} disabled={loading}><RefreshCw size={15} className={loading ? styles.spin : ''} /><span>تحديث</span></Button>
         </div>

@@ -97,6 +97,7 @@ const api: SdnApi = {
     exportDiagnostics: () => ipcRenderer.invoke('sdn:dev:exportDiagnostics'),
     simulateTestError: (severity) =>
       ipcRenderer.invoke('sdn:dev:simulateTestError', severity),
+    clearBusinessData: () => ipcRenderer.invoke('sdn:dev:clearBusinessData'),
     importExcelFile: (options) =>
       ipcRenderer.invoke('sdn:dev:importExcelFile', options),
   },
@@ -111,6 +112,7 @@ const api: SdnApi = {
     openPath: (filePath) => ipcRenderer.invoke('sdn:system:openPath', filePath),
     showInFolder: (filePath) =>
       ipcRenderer.invoke('sdn:system:showInFolder', filePath),
+    quickRepair: () => ipcRenderer.invoke('sdn:system:quickRepair'),
   },
 };
 

@@ -25,7 +25,10 @@ export function useToast() {
       opts?: Omit<ToastItem, 'id' | 'tone' | 'message'>,
     ) => {
       const id = `${Date.now()}-${Math.random()}`;
-      setToasts((prev) => [...prev, { id, tone, message, ...opts }]);
+      setToasts((prev) => {
+        const deduped = prev.filter((t) => !(t.message === message && t.tone === tone));
+        return [...deduped, { id, tone, message, ...opts }].slice(-3);
+      });
       setTimeout(() => dismiss(id), opts?.actionLabel ? 7500 : 3800);
     },
     [dismiss],

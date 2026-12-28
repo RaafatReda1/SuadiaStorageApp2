@@ -1,0 +1,17 @@
+{
+  "backupId": "bkp-1798116602162",
+  "folderName": "full_backup_2026-12-24_1450",
+  "folderPath": "D:\\React\\SuadiaStorageApp\\backups\\full_backup_2026-12-24_1450",
+  "dbFileName": "snapshot.db",
+  "createdAt": "2026-12-24T12:50:02.162Z",
+  "createdByName": "مدير المخزون",
+  "notes": "نسخة شاملة فورية لجميع البيانات",
+  "filterSummaryAr": "نسخة شاملة لجميع البيانات",
+  "filter": {},
+  "counts": {
+    "boards": 10,
+    "boardPieces": 0,
+    "stockIn": 5,
+    "stockOut": 6
+  }
+}
