@@ -19,10 +19,9 @@ export function QuickCategoryModal({ open, initialName = '', onClose, onCreated,
   useEffect(() => { if (open) setName(initialName); }, [open, initialName]);
 
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (busy) return;
-    setBusy(true);
+    e.preventDefault(); e.stopPropagation();
+    if (!name.trim()) { onError('اسم الفئة مطلوب'); return; }
+    if (busy) return; setBusy(true);
     try {
       const created = await window.sdnApi.inventory.createCategory(name, material);
       setName(''); setMaterial('marble');

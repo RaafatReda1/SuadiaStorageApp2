@@ -194,7 +194,9 @@ export interface SdnApi {
     listStockIn: () => Promise<StockInRecord[]>;
     recordStockIn: (payload: CreateStockInPayload) => Promise<StockInRecord>;
     updateStockIn: (payload: UpdateStockInPayload) => Promise<StockInRecord>;
+    updateStockInGroup: (payload: import('./movements').UpdateStockInGroupPayload) => Promise<StockInRecord>;
     deleteStockIn: (id: number) => Promise<void>;
+    deleteStockInGroup: (ids: number[]) => Promise<void>;
     listStockOut: () => Promise<StockOutRecord[]>;
     recordStockOut: (payload: CreateStockOutPayload) => Promise<StockOutRecord[]>;
     updateStockOut: (payload: UpdateStockOutPayload) => Promise<StockOutRecord>;
@@ -265,5 +267,9 @@ export interface SdnApi {
     openPath: (filePath: string) => Promise<void>;
     showInFolder: (filePath: string) => Promise<void>;
     quickRepair: () => Promise<{ ok: boolean; fixedItems: number; integrityOk: boolean; messageAr: string }>;
+    getBootStatus: () => Promise<{
+      progress: number; currentAr: string; error: string | null;
+      steps: { id: string; labelAr: string; status: 'pending' | 'running' | 'done' | 'error'; ms?: number; error?: string }[];
+    }>;
   };
 }

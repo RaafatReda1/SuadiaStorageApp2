@@ -63,37 +63,46 @@ export function useStockInForm(reloadKey: number, onSuccess: () => void) {
 
   const submit = async (allBoards: BoardWithStock[]) => {
     if (lockRef.current) return;
+    if (!movementDate.trim()) throw new Error('يرجى تحديد تاريخ التوريد');
+    if (!supplierId) throw new Error('يرجى اختيار المورد أو إضافته أولاً');
     if (mode === 'existing' && !boardId) throw new Error('يرجى اختيار الصنف أولاً');
-    if (mode === 'new' && (!boardName.trim() || !skuCode.trim())) throw new Error('يرجى إدخال اسم الصنف وكود الصنف (SKU)');
-    if (!invoiceNumber.trim()) throw new Error('يرجى إدخال رقم الفاتورة قبل الحفظ');
-    if (!batchNumber.trim()) throw new Error('يرجى إدخال رقم التشغيلة قبل الحفظ');
+    if (mode === 'new' && (!boardName.trim() || !skuCode.trim() || n(lengthCm) <= 0 || n(widthCm) <= 0)) {
+      throw new Error('يرجى إدخال اسم الصنف والكود والطول والعرض بشكل صحيح');
+    }
+    if (!invoiceNumber.trim() || !batchNumber.trim()) throw new Error('يرجى إدخال رقم الفاتورة ورقم التشغيلة');
     const valid = variantRows.filter((r) => n(r.amount) > 0);
     if (valid.length === 0) throw new Error('يرجى إدخال كمية أو أمتار موجبة لمتغير واحد على الأقل');
+    if (valid.some((r) => !r.variantName.trim())) throw new Error('يرجى إدخال اسم كل لون مدخل');
+    const costVal = n(cost);
+    if (costVal <= 0) throw new Error('تكلفة اللوح مطلوبة ويجب أن تكون أكبر من صفر ر.س');
+    const selBoard = allBoards.find((b) => String(b.id) === boardId);
+    const boardM = (selBoard ? selBoard.lengthCm : n(lengthCm) || 300) / 100;
+    const p1d = optN(price1d);
+    const sellVal = n(sellingPrice) > 0 ? n(sellingPrice) : (p1d && p1d > 0 ? Number((p1d * boardM).toFixed(2)) : 0);
+    if (sellVal <= 0 && (!p1d || p1d <= 0)) throw new Error('يرجى إدخال سعر بيع اللوح أو سعر المتر الطولي 1D أكبر من صفر');
     lockRef.current = true;
     setSubmitting(true);
     try {
-      const selBoard = allBoards.find((b) => String(b.id) === boardId);
-      const boardM = (selBoard ? selBoard.lengthCm : n(lengthCm) || 300) / 100;
       const variants: StockInVariantEntry[] = valid.map((r) => ({
         variantId: r.existingVariantId,
-        variantName: r.variantName.trim() || boardName.trim() || 'أساسي',
-        newColor: r.existingVariantId ? undefined : { primaryName: r.variantName.trim() || boardName.trim() || 'أساسي', baseHex: r.baseHex, patternType },
+        variantName: r.variantName.trim(),
+        newColor: r.existingVariantId ? undefined : { primaryName: r.variantName.trim(), baseHex: r.baseHex, patternType },
         qty: inputUnit === 'boards' ? n(r.amount) : undefined,
         metersQty: inputUnit === 'meters' ? n(r.amount) : undefined,
       }));
       const firstAmt = n(valid[0]?.amount ?? '0');
       const created = await window.sdnApi.movements.recordStockIn({
-        movementDate, invoiceNumber, batchNumber, supplierId: supplierId ? Number(supplierId) : null,
+        movementDate, invoiceNumber, batchNumber, supplierId: Number(supplierId),
         boardId: mode === 'existing' ? Number(boardId) : undefined, variants,
         newBoard: mode === 'new' ? {
           skuCode, name: boardName, materialType, categoryId: categoryId ? Number(categoryId) : null,
-          colorId: null, primarySupplierId: supplierId ? Number(supplierId) : null,
+          colorId: null, primarySupplierId: Number(supplierId),
           lengthCm: n(lengthCm), widthCm: n(widthCm), thicknessCm: n(thicknessCm),
-          defaultCost: n(cost), defaultSellingPrice: n(sellingPrice),
-          pricePerMeter1d: optN(price1d), pricePerSqm2d: optN(price2d), reorderLevel: n(reorderLevel) || 5,
+          defaultCost: costVal, defaultSellingPrice: sellVal,
+          pricePerMeter1d: p1d, pricePerSqm2d: optN(price2d), reorderLevel: n(reorderLevel) || 5,
         } : undefined,
         qty: inputUnit === 'boards' ? firstAmt : 1, metersQty: inputUnit === 'meters' ? firstAmt : undefined,
-        cost: n(cost), sellingPrice: n(sellingPrice), pricePerMeter1d: optN(price1d), pricePerSqm2d: optN(price2d), notes,
+        cost: costVal, sellingPrice: sellVal, pricePerMeter1d: p1d, pricePerSqm2d: optN(price2d), notes,
       });
       const totalM = valid.reduce((s, r) => s + (inputUnit === 'meters' ? n(r.amount) : n(r.amount) * boardM), 0);
       setLastReceipt({

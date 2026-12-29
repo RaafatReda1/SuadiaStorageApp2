@@ -48,6 +48,7 @@ import type {
   PricingSource,
   StockInRecord,
   StockOutRecord,
+  UpdateStockInGroupPayload,
   UpdateStockInPayload,
   UpdateStockOutPayload,
 } from '../../shared/types/movements';
@@ -123,14 +124,26 @@ function mapColor(row: typeof colors.$inferSelect): ColorSurface {
   };
 }
 
+function normArSearch(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[\u064B-\u065F]/g, '')
+    .trim();
+}
+
 function generateMovementCode(prefix: 'IN' | 'OUT', table: 'in' | 'out'): string {
   const db = getWriteDb();
   const rows =
     table === 'in'
-      ? db.select({ id: stockIn.id }).from(stockIn).orderBy(desc(stockIn.id)).limit(1).all()
-      : db.select({ id: stockOut.id }).from(stockOut).orderBy(desc(stockOut.id)).limit(1).all();
-  const nextNum = (rows[0]?.id ?? 0) + 1;
-  return `${prefix}-${String(nextNum).padStart(3, '0')}`;
+      ? db.select({ id: stockIn.id, code: stockIn.movementCode }).from(stockIn).all()
+      : db.select({ id: stockOut.id, code: stockOut.movementCode }).from(stockOut).all();
+  const used = new Set(rows.map((r) => r.code.toUpperCase()));
+  let num = rows.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+  while (used.has(`${prefix}-${String(num).padStart(3, '0')}`.toUpperCase())) num += 1;
+  return `${prefix}-${String(num).padStart(3, '0')}`;
 }
 
 function generatePieceCode(boardSku: string): string {
@@ -217,7 +230,7 @@ export function listBoards(): BoardWithStock[] {
 
 export function queryInventory(filter: InquiryFilter): InquiryResult {
   const all = listBoards();
-  const q = (filter.text ?? '').trim().toLowerCase();
+  const q = normArSearch(filter.text ?? '');
 
   const filtered = all.filter((b) => {
     if (
@@ -238,7 +251,7 @@ export function queryInventory(filter: InquiryFilter): InquiryResult {
       return false;
     }
     if (q) {
-      const hay = [
+      const hay = normArSearch([
         b.skuCode,
         b.name,
         b.categoryName,
@@ -246,10 +259,9 @@ export function queryInventory(filter: InquiryFilter): InquiryResult {
         b.color?.primaryName ?? '',
         b.color?.patternType ?? '',
         ...b.variants.map((v) => v.variantName),
+        ...b.partialPieces.map((p) => p.pieceCode),
         b.materialType === 'marble' ? 'رخام' : 'خشب',
-      ]
-        .join(' ')
-        .toLowerCase();
+      ].join(' '));
       const tokens = q.split(/\s+/).filter(Boolean);
       const matchesAll = tokens.every((t) => hay.includes(t));
       if (!matchesAll) return false;
@@ -463,6 +475,21 @@ export function createBoard(
   payload: CreateBoardPayload,
   staffId: number | null,
 ): BoardWithStock {
+  if (!payload.skuCode?.trim() || !payload.name?.trim()) {
+    throw new Error('كود الصنف واسم الصنف مطلوبان');
+  }
+  if ((payload.lengthCm ?? 0) <= 0 || (payload.widthCm ?? 0) <= 0) {
+    throw new Error('الطول والعرض يجب أن يكونا أكبر من صفر');
+  }
+  if (!Number.isFinite(payload.defaultCost) || payload.defaultCost <= 0) {
+    throw new Error('سعر التكلفة مطلوب ويجب أن يكون أكبر من صفر');
+  }
+  const effSell = payload.defaultSellingPrice > 0
+    ? payload.defaultSellingPrice
+    : (payload.pricePerMeter1d && payload.pricePerMeter1d > 0 ? Number((payload.pricePerMeter1d * (payload.lengthCm / 100)).toFixed(2)) : 0);
+  if (effSell <= 0 && !(payload.pricePerMeter1d && payload.pricePerMeter1d > 0)) {
+    throw new Error('سعر البيع أو سعر المتر الطولي 1D مطلوب');
+  }
   const db = getWriteDb();
   const inserted = db
     .insert(boards)
@@ -477,7 +504,7 @@ export function createBoard(
       widthCm: payload.widthCm,
       thicknessCm: payload.thicknessCm,
       defaultCost: payload.defaultCost,
-      defaultSellingPrice: payload.defaultSellingPrice,
+      defaultSellingPrice: effSell,
       pricePerMeter1d: payload.pricePerMeter1d ?? null,
       pricePerSqm2d: payload.pricePerSqm2d ?? null,
       openingBalance: payload.openingBalance ?? 0,
@@ -560,17 +587,20 @@ export function listStockIn(): StockInRecord[] {
   const rows = db.select().from(stockIn).orderBy(desc(stockIn.movementDate), desc(stockIn.id)).all();
   const boardMap = new Map(db.select().from(boards).all().map((b) => [b.id, b]));
   const varMap = new Map(db.select().from(boardVariants).all().map((v) => [v.id, v]));
+  const colorMap = new Map(db.select().from(colors).all().map((c) => [c.id, c.baseHex]));
   const supMap = new Map(db.select().from(suppliers).all().map((s) => [s.id, s.name]));
   const staffMap = new Map(getLiveDb().select().from(staff).all().map((u) => [u.id, u.fullName]));
 
   return rows.map((r) => {
     const b = boardMap.get(r.boardId);
     const v = r.variantId ? varMap.get(r.variantId) : undefined;
+    const vHex = v?.colorId ? colorMap.get(v.colorId) : b?.colorId ? colorMap.get(b.colorId) : undefined;
     return {
       ...r,
       boardName: b?.name ?? 'صنف محذوف',
       boardSku: b?.skuCode ?? '',
       variantName: v?.variantName ?? null,
+      variantHex: vHex ?? null,
       supplierName: r.supplierId ? supMap.get(r.supplierId) ?? 'غير محدد' : 'غير محدد',
       createdByName: r.createdBy ? staffMap.get(r.createdBy) ?? 'النظام' : 'النظام',
     };
@@ -599,8 +629,11 @@ export function recordStockIn(
   if (entries.every((e) => (e.qty ?? 0) <= 0 && (e.metersQty ?? 0) <= 0)) {
     throw new Error('يجب أن تكون الكمية الواردة أكبر من صفر');
   }
-  if (!payload.invoiceNumber?.trim() || !payload.batchNumber?.trim()) {
-    throw new Error('رقم الفاتورة ورقم التشغيلة مطلوبان لإتمام حركة الوارد');
+  if (!payload.movementDate?.trim() || !payload.invoiceNumber?.trim() || !payload.batchNumber?.trim()) {
+    throw new Error('تاريخ التوريد ورقم الفاتورة ورقم التشغيلة مطلوبة لإتمام حركة الوارد');
+  }
+  if (!Number.isFinite(payload.cost) || payload.cost <= 0) {
+    throw new Error('تكلفة اللوح مطلوبة ويجب أن تكون أكبر من صفر ر.س');
   }
 
   let createdRecordId = 0;
@@ -647,6 +680,14 @@ export function recordStockIn(
     const boardRow = db.select().from(boards).where(eq(boards.id, targetBoardId)).get();
     if (!boardRow) throw new Error('الصنف المختار غير موجود');
     const singleM = boardRow.lengthCm / 100;
+    const effSellIn = payload.sellingPrice > 0
+      ? payload.sellingPrice
+      : (payload.pricePerMeter1d && payload.pricePerMeter1d > 0 && singleM > 0 ? Number((payload.pricePerMeter1d * singleM).toFixed(2)) : boardRow.defaultSellingPrice);
+    if (effSellIn <= 0 && !(payload.pricePerMeter1d && payload.pricePerMeter1d > 0)) {
+      throw new Error('يرجى إدخال سعر البيع أو سعر المتر الطولي 1D أكبر من صفر');
+    }
+    const baseOpCode = generateMovementCode('IN', 'in');
+    let lineIndex = 0;
 
     for (const entry of entries) {
       const metersAdded = entry.metersQty && entry.metersQty > 0
@@ -654,6 +695,7 @@ export function recordStockIn(
         : Number(((entry.qty ?? 0) * singleM).toFixed(2));
       if (metersAdded <= 0) continue;
 
+      lineIndex += 1;
       const qtyBoards = entry.qty && entry.qty > 0
         ? Math.round(entry.qty)
         : Math.max(1, Math.round(metersAdded / (singleM || 1)));
@@ -670,7 +712,7 @@ export function recordStockIn(
 
       adjustVariantMeters(db, variant.id, metersAdded);
 
-      const moveCode = generateMovementCode('IN', 'in');
+      const moveCode = lineIndex === 1 ? baseOpCode : `${baseOpCode}-${lineIndex}`;
       const totalCost = entry.metersQty && entry.metersQty > 0 && singleM > 0
         ? Number(((metersAdded / singleM) * payload.cost).toFixed(2))
         : Number((qtyBoards * payload.cost).toFixed(2));
@@ -741,17 +783,20 @@ export function listStockOut(): StockOutRecord[] {
   const rows = db.select().from(stockOut).orderBy(desc(stockOut.movementDate), desc(stockOut.id)).all();
   const boardMap = new Map(db.select().from(boards).all().map((b) => [b.id, b]));
   const varMap = new Map(db.select().from(boardVariants).all().map((v) => [v.id, v]));
+  const colorMap = new Map(db.select().from(colors).all().map((c) => [c.id, c.baseHex]));
   const cliMap = new Map(db.select().from(clients).all().map((c) => [c.id, c.name]));
   const staffMap = new Map(getLiveDb().select().from(staff).all().map((u) => [u.id, u.fullName]));
 
   return rows.map((r) => {
     const b = boardMap.get(r.boardId);
     const v = r.variantId ? varMap.get(r.variantId) : undefined;
+    const vHex = v?.colorId ? colorMap.get(v.colorId) : b?.colorId ? colorMap.get(b.colorId) : undefined;
     return {
       ...r,
       boardName: b?.name ?? 'صنف محذوف',
       boardSku: b?.skuCode ?? '',
       variantName: v?.variantName ?? null,
+      variantHex: vHex ?? null,
       clientName: r.clientId ? cliMap.get(r.clientId) ?? 'عميل' : 'عميل',
       outType: r.outType as OutType,
       isPartial: r.isPartial === 1,
@@ -818,6 +863,9 @@ export function recordStockOut(
         pricingSource = 'meter_1d';
       } else {
         throw new Error('سعر المتر الطولي غير محدد لهذا الصنف؛ يرجى إدخال السعر يدوياً.');
+      }
+      if (!Number.isFinite(totalPrice) || totalPrice <= 0) {
+        throw new Error('سعر البيع الإجمالي يجب أن يكون أكبر من صفر ر.س');
       }
 
       const qtyEquiv = singleM > 0 ? Number((meters / singleM).toFixed(3)) : meters;
@@ -908,6 +956,9 @@ export function recordStockOut(
       }
 
       const unitPrice = payload.wholeUnitPrice ?? boardRow.defaultSellingPrice;
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+        throw new Error('سعر اللوح مطلوب ويجب أن يكون أكبر من صفر ر.س');
+      }
       const moveCode = generateMovementCode('OUT', 'out');
       const inserted = db
         .insert(stockOut)
@@ -1320,9 +1371,13 @@ export function updateStockIn(
 
     const newCost = payload.cost !== undefined ? Number(payload.cost) : existing.cost;
     const newSell = payload.sellingPrice !== undefined ? Number(payload.sellingPrice) : existing.sellingPrice;
+    const next1d = payload.pricePerMeter1d !== undefined ? payload.pricePerMeter1d : existing.pricePerMeter1d;
     const newTotal = payload.totalCost !== undefined
       ? Number(Number(payload.totalCost).toFixed(2))
       : Number((newQty * newCost).toFixed(2));
+    if (newCost <= 0 || newTotal <= 0 || (newSell <= 0 && !(next1d && next1d > 0))) {
+      throw new Error('التكلفة والإجمالي وسعر البيع أو 1D يجب أن تكون أكبر من صفر');
+    }
 
     const nextInvoice = payload.invoiceNumber !== undefined ? payload.invoiceNumber?.trim() : existing.invoiceNumber?.trim();
     const nextBatch = payload.batchNumber !== undefined ? payload.batchNumber?.trim() : existing.batchNumber?.trim();
@@ -1395,6 +1450,108 @@ export function deleteStockIn(id: number, staffId: number): void {
       entityType: 'stock_in',
       entityId: id,
       summaryAr: `حذف حركة وارد (${existing.movementCode}) — ${boardRow?.name ?? ''} (${existing.qty} لوح)`,
+    });
+  })();
+}
+
+export function updateStockInGroup(
+  payload: UpdateStockInGroupPayload,
+  staffId: number,
+): StockInRecord {
+  const db = getWriteDb();
+  const sqlite = getWriteSqlite();
+  const nextInvoice = payload.invoiceNumber?.trim();
+  const nextBatch = payload.batchNumber?.trim();
+  if (!nextInvoice || !nextBatch) {
+    throw new Error('رقم الفاتورة ورقم التشغيلة مطلوبان لحفظ التعديل');
+  }
+  if (!payload.lines || payload.lines.length === 0) {
+    throw new Error('لا توجد صفوف وارد لتعديلها');
+  }
+
+  sqlite.transaction(() => {
+    const affectedBoards = new Set<number>();
+    for (const line of payload.lines) {
+      const existing = db.select().from(stockIn).where(eq(stockIn.id, line.id)).get();
+      if (!existing) throw new Error('أحد صفوف الوارد غير موجود');
+      const boardRow = db.select().from(boards).where(eq(boards.id, existing.boardId)).get();
+      if (!boardRow) throw new Error('الصنف المرتبط غير موجود');
+      affectedBoards.add(boardRow.id);
+
+      const singleM = boardRow.lengthCm / 100;
+      const newQty = Math.max(1, Math.round(Number(line.qty)));
+      const newMeters = Number((newQty * singleM).toFixed(2));
+      const oldMeters = existing.metersQty ?? Number(((existing.qty * boardRow.lengthCm) / 100).toFixed(2));
+      if (existing.variantId) {
+        adjustVariantMeters(db, existing.variantId, Number((newMeters - oldMeters).toFixed(2)));
+      }
+      const newCost = payload.cost !== undefined ? Number(payload.cost) : existing.cost;
+      const newSell = payload.sellingPrice !== undefined ? Number(payload.sellingPrice) : existing.sellingPrice;
+      const next1d = payload.pricePerMeter1d !== undefined ? payload.pricePerMeter1d : existing.pricePerMeter1d;
+      const newTotal = Number((newQty * newCost).toFixed(2));
+      if (newCost <= 0 || newTotal <= 0 || (newSell <= 0 && !(next1d && next1d > 0))) {
+        throw new Error('التكلفة والإجمالي وسعر البيع أو 1D يجب أن تكون أكبر من صفر');
+      }
+      db.update(stockIn)
+        .set({
+          movementDate: payload.movementDate ?? existing.movementDate,
+          invoiceNumber: nextInvoice,
+          batchNumber: nextBatch,
+          supplierId: payload.supplierId !== undefined ? payload.supplierId : existing.supplierId,
+          qty: newQty,
+          metersQty: newMeters,
+          cost: newCost,
+          sellingPrice: newSell,
+          pricePerMeter1d: payload.pricePerMeter1d !== undefined ? payload.pricePerMeter1d : existing.pricePerMeter1d,
+          pricePerSqm2d: payload.pricePerSqm2d !== undefined ? payload.pricePerSqm2d : existing.pricePerSqm2d,
+          totalCost: newTotal,
+          notes: payload.notes !== undefined ? (payload.notes?.trim() || null) : existing.notes,
+        })
+        .where(eq(stockIn.id, existing.id))
+        .run();
+    }
+    for (const bid of affectedBoards) syncBoardWholeFromVariants(db, bid);
+    writeAuditLog({
+      staffId,
+      action: 'stock_in_group_update',
+      entityType: 'stock_in',
+      entityId: payload.lines[0].id,
+      summaryAr: `تعديل فاتورة وارد موحدة (${nextInvoice}) — ${payload.lines.length} ألوان`,
+    });
+  })();
+
+  const updated = listStockIn().find((r) => r.id === payload.lines[0].id);
+  if (!updated) throw new Error('تعذر جلب حركة الوارد بعد التعديل');
+  return updated;
+}
+
+export function deleteStockInGroup(ids: number[], staffId: number): void {
+  const db = getWriteDb();
+  const sqlite = getWriteSqlite();
+  sqlite.transaction(() => {
+    const affectedBoards = new Set<number>();
+    for (const id of ids) {
+      const existing = db.select().from(stockIn).where(eq(stockIn.id, id)).get();
+      if (!existing) continue;
+      const boardRow = db.select().from(boards).where(eq(boards.id, existing.boardId)).get();
+      if (boardRow) {
+        affectedBoards.add(boardRow.id);
+        if (existing.variantId) {
+          const revMeters = existing.metersQty ?? Number(((existing.qty * boardRow.lengthCm) / 100).toFixed(2));
+          adjustVariantMeters(db, existing.variantId, -revMeters);
+        } else {
+          db.update(boards).set({ wholeQty: Math.max(0, boardRow.wholeQty - existing.qty) }).where(eq(boards.id, boardRow.id)).run();
+        }
+      }
+      db.delete(stockIn).where(eq(stockIn.id, id)).run();
+    }
+    for (const bid of affectedBoards) syncBoardWholeFromVariants(db, bid);
+    writeAuditLog({
+      staffId,
+      action: 'stock_in_group_delete',
+      entityType: 'stock_in',
+      entityId: ids[0] ?? 0,
+      summaryAr: `حذف فاتورة وارد موحدة (${ids.length} ألوان)`,
     });
   })();
 }
@@ -1505,6 +1662,7 @@ export function updateStockOut(
 
     const nextOutRef = payload.invoiceOrWoNumber !== undefined ? payload.invoiceOrWoNumber?.trim() : existing.invoiceOrWoNumber?.trim();
     if (!nextOutRef) throw new Error('رقم الفاتورة أو أمر العمل مطلوب لحفظ التعديل');
+    if (newUnit <= 0 || newTotal <= 0) throw new Error('سعر الوحدة والإجمالي يجب أن يكونا أكبر من صفر');
 
     db.update(stockOut)
       .set({

@@ -7,3 +7,5 @@
 @import './tokens-motion.css';
 @import './typography.css';
 @import './reset.css';
+.sdn-boot { min-height: 100vh; display: grid; place-items: center; background: var(--bg-canvas); color: var(--text-secondary); font-weight: 700; }
+.sdn-route-load { padding: 48px 20px; text-align: center; color: var(--text-muted); font-weight: 600; }

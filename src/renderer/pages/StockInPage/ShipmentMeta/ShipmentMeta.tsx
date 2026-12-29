@@ -18,11 +18,11 @@ export function ShipmentMeta(p: ShipmentMetaProps) {
     <div className={styles.wrap}>
       <div className={styles.grid}>
         <SmartCombobox
-          label="المورد" value={p.supplierId} onChange={p.setSupplierId} placeholder="ابحث عن مورد أو أضف جديداً..."
+          label="المورد *" value={p.supplierId} onChange={p.setSupplierId} placeholder="ابحث عن مورد أو أضف جديداً..."
           options={p.suppliers.map((s) => ({ value: String(s.id), label: s.name }))}
           onCreateNew={p.onNewSupplier} createLabel="إضافة مورد جديد"
         />
-        <Input label="تاريخ التوريد" type="date" value={p.movementDate} onChange={(e) => p.setMovementDate(e.target.value)} />
+        <Input label="تاريخ التوريد *" type="date" value={p.movementDate} onChange={(e) => p.setMovementDate(e.target.value)} required />
         <div className={styles.sug}>
           <Input label="رقم الفاتورة *" value={p.invoiceNumber} onChange={(e) => p.setInvoiceNumber(e.target.value)} placeholder="PUR-1090" required />
           <button type="button" className={styles.sugBtn} onClick={p.onSuggestInvoice} title="توليد رقم فاتورة عشوائي"><Sparkles size={15} /></button>

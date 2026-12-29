@@ -27,8 +27,8 @@ export function useBoardEditor(
   const [lengthCm, setLengthCm] = useState('366');
   const [widthCm, setWidthCm] = useState('76');
   const [thicknessCm, setThicknessCm] = useState('1.2');
-  const [cost, setCost] = useState('0');
-  const [sellingPrice, setSellingPrice] = useState('0');
+  const [cost, setCost] = useState('');
+  const [sellingPrice, setSellingPrice] = useState('');
   const [price1d, setPrice1d] = useState('');
   const [price2d, setPrice2d] = useState('');
   const [reorderLevel, setReorderLevel] = useState('5');
@@ -55,7 +55,7 @@ export function useBoardEditor(
       setSkuCode(suggestNextSku(boards, 'marble'));
       setName(''); setMaterialType('marble'); setCategoryId(''); setColorId(''); setSupplierId('');
       setLengthCm('366'); setWidthCm('76'); setThicknessCm('1.2');
-      setCost('0'); setSellingPrice('0'); setPrice1d(''); setPrice2d(''); setReorderLevel('5');
+      setCost(''); setSellingPrice(''); setPrice1d(''); setPrice2d(''); setReorderLevel('5');
     }
   }, [open, board]);
 
@@ -65,7 +65,14 @@ export function useBoardEditor(
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const lenVal = Number(toLatinDigits(lengthCm)) || 0;
+    const widVal = Number(toLatinDigits(widthCm)) || 0;
+    const p1dVal = numOrNull(price1d);
+    const derivedSell = sellNum > 0 ? sellNum : (p1dVal && p1dVal > 0 && lenVal > 0 ? Number((p1dVal * (lenVal / 100)).toFixed(2)) : 0);
     if (!name.trim() || !skuCode.trim()) { onError('الاسم والكود مطلوبان'); return; }
+    if (lenVal <= 0 || widVal <= 0) { onError('يرجى إدخال الطول والعرض أكبر من صفر'); return; }
+    if (costNum <= 0) { onError('سعر التكلفة مطلوب ويجب أن يكون أكبر من صفر ر.س'); return; }
+    if (derivedSell <= 0 && (!p1dVal || p1dVal <= 0)) { onError('يرجى إدخال سعر البيع أو سعر المتر 1D أكبر من صفر'); return; }
     setBusy(true);
     const payload = {
       skuCode: skuCode.trim(),
@@ -74,12 +81,12 @@ export function useBoardEditor(
       categoryId: categoryId ? Number(categoryId) : null,
       colorId: colorId ? Number(colorId) : null,
       primarySupplierId: supplierId ? Number(supplierId) : null,
-      lengthCm: Number(toLatinDigits(lengthCm)) || 0,
-      widthCm: Number(toLatinDigits(widthCm)) || 0,
+      lengthCm: lenVal,
+      widthCm: widVal,
       thicknessCm: Number(toLatinDigits(thicknessCm)) || 1.2,
       defaultCost: costNum,
-      defaultSellingPrice: sellNum,
-      pricePerMeter1d: numOrNull(price1d),
+      defaultSellingPrice: derivedSell,
+      pricePerMeter1d: p1dVal,
       pricePerSqm2d: numOrNull(price2d),
       reorderLevel: Number(toLatinDigits(reorderLevel)) || 5,
     };

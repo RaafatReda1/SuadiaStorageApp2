@@ -21,7 +21,7 @@ export function StockOutHistoryTable({ records, onInspectOp }: { records: StockO
     if (mode === 'cut' && !r.isPartial) return false;
     if (mode === 'workshop' && r.outType !== 'workshop') return false;
     if (mode === 'whole' && (r.isPartial || r.outType === 'workshop')) return false;
-    return fuzzyMatchArabic(query, `${r.movementCode} ${r.boardName} ${r.boardSku} ${r.clientName} ${r.invoiceOrWoNumber ?? ''}`);
+    return fuzzyMatchArabic(query, `${r.movementCode} ${r.boardName} ${r.boardSku} ${r.variantName ?? ''} ${r.clientName} ${r.invoiceOrWoNumber ?? ''} ${r.notes ?? ''} ${r.createdByName}`);
   }), [records, mode, query]);
 
   return (
@@ -29,7 +29,7 @@ export function StockOutHistoryTable({ records, onInspectOp }: { records: StockO
       <div className={styles.head}>
         <div><h3 className={styles.title}>سجل حركة المنصرف والقص (<span className="num">{shown.length}</span> / <span className="num">{records.length}</span>)</h3><span className={styles.hint}>اضغط على أي صف لمعاينة التفاصيل أو التعديل</span></div>
         <div className={styles.tools}>
-          <div className={styles.sWrap}><Search size={14} className={styles.sIc} /><input className={styles.sIn} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث بالكود، الصنف، العميل..." />{query && <button type="button" className={styles.sClr} onClick={() => setQuery('')} aria-label="مسح"><X size={13} /></button>}</div>
+          <div className={styles.sWrap}><Search size={14} className={styles.sIc} /><input className={styles.sIn} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث بالفاتورة، الحركة، SKU، العميل، اللون..." />{query && <button type="button" className={styles.sClr} onClick={() => setQuery('')} aria-label="مسح"><X size={13} /></button>}</div>
           <div className={styles.pills}>{MODES.map((m) => <button key={m.id} type="button" className={`${styles.pill} ${mode === m.id ? styles.pAct : ''}`} onClick={() => setMode(m.id)}>{m.label}</button>)}</div>
         </div>
       </div>

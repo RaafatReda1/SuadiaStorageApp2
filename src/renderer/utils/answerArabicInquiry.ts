@@ -1,7 +1,9 @@
 import type { BoardWithStock } from '../../shared/types/inventory';
+import type { OperationTarget } from '../../shared/types/movements';
 import type { DashboardSummary, InquiryFilter } from '../../shared/types/reports';
 import { formatCompactCurrency } from './formatCompactCurrency';
 import { formatCompactNumber } from './formatCompactNumber';
+import { groupStockInOperations } from './groupStockInOperations';
 import { fuzzyMatchArabic, normalizeArabic } from './normalizeArabic';
 import { parseArabicInquiry } from './parseArabicInquiry';
 
@@ -11,7 +13,29 @@ export interface LiveInquiryAnswer {
   detailAr: string;
   highlights?: { label: string; value: string }[];
   matchedBoards: BoardWithStock[];
+  matchedOps?: OperationTarget[];
   filter: InquiryFilter;
+}
+
+function findMatchingOperations(rawQuery: string, summary: DashboardSummary): OperationTarget[] {
+  const q = normalizeArabic(rawQuery);
+  if (q.length < 2) return [];
+  const ins = groupStockInOperations(summary.allIn ?? summary.recentIn);
+  const outs = summary.allOut ?? summary.recentOut;
+  const results: OperationTarget[] = [];
+  for (const g of ins) {
+    const idHay = normalizeArabic(`${g.allCodes.join(' ')} ${g.invoiceNumber ?? ''} ${g.batchNumber ?? ''} ${g.boardSku}`);
+    if (idHay.includes(q) || (/^(in|pur|b)-?\d*/i.test(q) && fuzzyMatchArabic(q, g.searchHaystack))) {
+      results.push({ kind: 'in', record: g.records[0], groupRecords: g.records });
+    }
+  }
+  for (const o of outs) {
+    const idHay = normalizeArabic(`${o.movementCode} ${o.invoiceOrWoNumber ?? ''} ${o.boardSku}`);
+    if (idHay.includes(q) || (/^(out|inv|wo)-?\d*/i.test(q) && fuzzyMatchArabic(q, `${idHay} ${o.boardName} ${o.clientName}`))) {
+      results.push({ kind: 'out', record: o });
+    }
+  }
+  return results.slice(0, 6);
 }
 
 export function answerArabicInquiry(
@@ -161,17 +185,39 @@ export function answerArabicInquiry(
     if (minL > 0 && !hasWhole && !hasPartial) return false;
     if (filter.text) {
       const varNames = (b.variants ?? []).map((v) => v.variantName).join(' ');
-      const hay = `${b.skuCode} ${b.name} ${b.categoryName} ${b.supplierName} ${b.color?.primaryName ?? ''} ${varNames} ${b.materialType === 'wood' ? 'خشب بلوط' : 'رخام كوارتز'}`;
+      const pieceCodes = (b.partialPieces ?? []).map((p) => p.pieceCode).join(' ');
+      const hay = `${b.skuCode} ${b.name} ${b.categoryName} ${b.supplierName} ${b.color?.primaryName ?? ''} ${varNames} ${pieceCodes} ${b.materialType === 'wood' ? 'خشب بلوط' : 'رخام كوارتز'}`;
       if (!fuzzyMatchArabic(filter.text, hay)) return false;
     }
     return true;
   });
 
+  const matchedOps = findMatchingOperations(rawQuery, summary);
+  const looksLikeOpRef = /^(in|out|pur|inv|wo|b)-?\d+/i.test(q);
+  if ((looksLikeOpRef || matched.length === 0) && matchedOps.length > 0) {
+    const totalOpsVal = matchedOps.reduce((s, op) => {
+      if (op.kind === 'in') return s + (op.groupRecords ?? [op.record]).reduce((x, r) => x + r.totalCost, 0);
+      return s + op.record.totalPrice;
+    }, 0);
+    return {
+      kind: 'finance',
+      headlineAr: `تم العثور على ${matchedOps.length} عملية مطابقة للمعرف «${rawQuery.trim()}»`,
+      detailAr: 'اضغط على أي عملية أدناه لمعاينتها أو تعديل بياناتها بالكامل.',
+      highlights: [
+        { label: 'العمليات المطابقة', value: String(matchedOps.length) },
+        { label: 'إجمالي القيمة', value: formatCompactCurrency(totalOpsVal) },
+      ],
+      matchedBoards: matched.slice(0, 4),
+      matchedOps,
+      filter,
+    };
+  }
+
   if (matched.length === 0) {
     return {
       kind: 'empty',
       headlineAr: 'لا توجد نتائج مطابقة لهذا السؤال',
-      detailAr: 'جرّب أحد الأسئلة الجاهزة أعلاه أو ابحث باسم لون (أبيض، أسود، كالاكاتا) أو مقاس (أكبر من 2 متر).',
+      detailAr: 'جرّب أحد الأسئلة الجاهزة أعلاه أو ابحث برقم فاتورة (PUR / INV) أو كود حركة أو SKU أو اسم لون.',
       matchedBoards: [],
       filter,
     };
@@ -191,6 +237,7 @@ export function answerArabicInquiry(
       { label: 'القيمة', value: formatCompactCurrency(totalVal) },
     ],
     matchedBoards: matched.slice(0, 4),
+    matchedOps: matchedOps.length > 0 ? matchedOps : undefined,
     filter,
   };
 }

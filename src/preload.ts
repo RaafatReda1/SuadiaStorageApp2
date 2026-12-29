@@ -46,8 +46,12 @@ const api: SdnApi = {
       ipcRenderer.invoke('sdn:movements:recordStockIn', payload),
     updateStockIn: (payload) =>
       ipcRenderer.invoke('sdn:movements:updateStockIn', payload),
+    updateStockInGroup: (payload) =>
+      ipcRenderer.invoke('sdn:movements:updateStockInGroup', payload),
     deleteStockIn: (id) =>
       ipcRenderer.invoke('sdn:movements:deleteStockIn', id),
+    deleteStockInGroup: (ids) =>
+      ipcRenderer.invoke('sdn:movements:deleteStockInGroup', ids),
     listStockOut: () => ipcRenderer.invoke('sdn:movements:listStockOut'),
     recordStockOut: (payload) =>
       ipcRenderer.invoke('sdn:movements:recordStockOut', payload),
@@ -113,6 +117,7 @@ const api: SdnApi = {
     showInFolder: (filePath) =>
       ipcRenderer.invoke('sdn:system:showInFolder', filePath),
     quickRepair: () => ipcRenderer.invoke('sdn:system:quickRepair'),
+    getBootStatus: () => ipcRenderer.invoke('sdn:system:getBootStatus'),
   },
 };
 

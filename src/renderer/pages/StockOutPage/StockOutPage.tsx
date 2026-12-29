@@ -16,7 +16,7 @@ export function StockOutPage(p: StockOutPageProps) {
   const f = useStockOutFlow(p.reloadKey, () => { p.onToast('تم تسجيل المنصرف بنجاح', 'ok'); p.onChanged(); });
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    try { await f.submitWhole(); }
+    try { await f.submitWhole(p.boards); }
     catch (err) { p.onToast(err instanceof Error ? err.message : 'فشل تسجيل المنصرف', 'err'); }
   };
   return (

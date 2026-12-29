@@ -17,14 +17,17 @@ export function OperationDetailModal({ target, canEdit, boards, suppliers, clien
   useEffect(() => { setEditing(false); setConfirmDel(false); }, [target]);
 
   const isIn = target?.kind === 'in'; const r = target?.record;
+  const grp = target?.kind === 'in' && target.groupRecords && target.groupRecords.length > 1 ? target.groupRecords : null;
   const rOut = target?.kind === 'out' ? target.record : null;
-  const title = r ? `${isIn ? 'تفاصيل حركة وارد' : rOut?.isPartial ? 'تفاصيل عملية قص' : 'تفاصيل حركة منصرف'} — ${r.movementCode}` : '';
+  const title = r ? `${isIn ? (grp ? `فاتورة وارد (${grp.length} ألوان)` : 'تفاصيل حركة وارد') : rOut?.isPartial ? 'تفاصيل عملية قص' : 'تفاصيل حركة منصرف'} — ${(isIn ? target.record.invoiceNumber : rOut?.invoiceOrWoNumber) || r.movementCode}` : '';
   const handleDelete = async () => {
     if (!target) return;
     setBusyDel(true);
     try {
-      if (target.kind === 'in') await window.sdnApi.movements.deleteStockIn?.(target.record.id);
-      else await window.sdnApi.movements.deleteStockOut?.(target.record.id);
+      if (target.kind === 'in') {
+        if (grp) await window.sdnApi.movements.deleteStockInGroup(grp.map((x) => x.id));
+        else await window.sdnApi.movements.deleteStockIn?.(target.record.id);
+      } else await window.sdnApi.movements.deleteStockOut?.(target.record.id);
       onSaved(); onClose();
     } catch (e) { onError(e instanceof Error ? e.message : 'تعذر حذف العملية'); } finally { setBusyDel(false); }
   };

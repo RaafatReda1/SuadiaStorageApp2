@@ -33,8 +33,15 @@ window.addEventListener('unhandledrejection', (ev) => {
   });
 });
 
+declare global {
+  interface Window { __sdnReactMounted?: boolean; __sdnBoot?: (pct: number, msg: string) => void; }
+}
+
 const rootEl = document.getElementById('root');
 if (rootEl) {
+  window.__sdnBoot?.(78, 'جاري تشغيل واجهة التطبيق...');
+  window.__sdnReactMounted = true;
+  try { sessionStorage.removeItem('sdn_boot_retry'); } catch { /* ignore */ }
   createRoot(rootEl).render(
     <StrictMode>
       <ErrorBoundary>

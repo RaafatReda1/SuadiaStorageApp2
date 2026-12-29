@@ -39,9 +39,9 @@ export function EditBoardModal(p: EditBoardModalProps) {
           <Input label="حد إعادة الطلب" type="number" min={0} value={f.reorderLevel} onChange={(e) => f.setReorderLevel(e.target.value)} />
         </div>
         <div className={styles.row4}>
-          <Input label="سعر التكلفة (ر.س)" type="number" step="0.01" value={f.cost} onChange={(e) => f.setCost(e.target.value)} />
-          <Input label="سعر البيع (ر.س)" type="number" step="0.01" value={f.sellingPrice} onChange={(e) => f.setSellingPrice(e.target.value)} />
-          <Input label="سعر المتر 1D" type="number" step="0.01" value={f.price1d} onChange={(e) => f.setPrice1d(e.target.value)} placeholder="اختياري" />
+          <Input label="سعر التكلفة (ر.س) *" type="number" step="0.01" min={0.01} value={f.cost} onChange={(e) => f.setCost(e.target.value)} required />
+          <Input label="سعر البيع (ر.س) *" type="number" step="0.01" min={0.01} value={f.sellingPrice} onChange={(e) => f.setSellingPrice(e.target.value)} />
+          <Input label="سعر المتر 1D *" type="number" step="0.01" min={0.01} value={f.price1d} onChange={(e) => f.setPrice1d(e.target.value)} placeholder="أو يحسب تلقائياً" />
           <Input label="سعر المتر² 2D" type="number" step="0.01" value={f.price2d} onChange={(e) => f.setPrice2d(e.target.value)} placeholder="اختياري" />
         </div>
         <div className={styles.actions}><Button type="button" variant="ghost" onClick={p.onClose}>إلغاء</Button><Button type="submit" disabled={f.busy}><Save size={15} /><span>{f.busy ? 'جاري الحفظ...' : p.board ? 'حفظ التغييرات' : 'إضافة الصنف'}</span></Button></div>

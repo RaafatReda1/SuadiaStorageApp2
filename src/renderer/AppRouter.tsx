@@ -1,15 +1,13 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import type { StaffUser } from '../shared/types/auth';
 import type { BoardWithStock, Category, Client, ColorSurface, Supplier } from '../shared/types/inventory';
 import type { OperationTarget } from '../shared/types/movements';
 import type { DashboardSummary, InquiryFilter } from '../shared/types/reports';
-import { OperationDetailModal } from './components/modals/OperationDetailModal/OperationDetailModal';
 import type { ToastItem } from './hooks/useToast';
-import { DashboardPage } from './pages/DashboardPage/DashboardPage'; import { DevToolsPage } from './pages/DevToolsPage/DevToolsPage';
-import { PartnersPage } from './pages/PartnersPage/PartnersPage'; import { ReportsPage } from './pages/ReportsPage/ReportsPage';
-import { StaffPage } from './pages/StaffPage/StaffPage'; import { StockInPage } from './pages/StockInPage/StockInPage';
-import { StockOutPage } from './pages/StockOutPage/StockOutPage'; import { VisualExplorerPage } from './pages/VisualExplorerPage/VisualExplorerPage';
-import { BackupsPage } from './pages/BackupsPage/BackupsPage'; import { CatalogPage } from './pages/CatalogPage/CatalogPage';
+import {
+  BackupsPage, CatalogPage, DashboardPage, DevToolsPage, OperationDetailModal,
+  PartnersPage, ReportsPage, StaffPage, StockInPage, StockOutPage, VisualExplorerPage,
+} from './lazyPages';
 import type { AppPageId } from './utils/rolePermissions';
 
 export const PAGE_TITLES: Record<AppPageId, string> = {
@@ -45,5 +43,5 @@ export function AppRouter(p: AppRouterProps) {
       default: return <DevToolsPage reloadKey={p.reloadKey} onChanged={p.onChanged} onToast={p.onToast} />;
     }
   })();
-  return <>{view}<OperationDetailModal target={op} canEdit={canEditOp} boards={p.inv.boards} suppliers={p.inv.suppliers} clients={p.inv.clients} onClose={() => setOp(null)} onSaved={() => { p.onChanged(); p.onToast('تم تحديث العملية والمخزون بنجاح', 'ok'); }} onError={(m) => p.onToast(m, 'err')} /></>;
+  return <Suspense fallback={<div className="sdn-route-load">جاري تحميل القسم...</div>}>{view}{op && <OperationDetailModal target={op} canEdit={canEditOp} boards={p.inv.boards} suppliers={p.inv.suppliers} clients={p.inv.clients} onClose={() => setOp(null)} onSaved={() => { p.onChanged(); p.onToast('تم تحديث العملية والمخزون بنجاح', 'ok'); }} onError={(m) => p.onToast(m, 'err')} />}</Suspense>;
 }

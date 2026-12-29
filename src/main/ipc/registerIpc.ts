@@ -33,6 +33,7 @@ import {
   createColor,
   createSupplier,
   deleteStockIn,
+  deleteStockInGroup,
   deleteStockOut,
   getBoardHistory,
   listBoards,
@@ -48,6 +49,7 @@ import {
   recordStockOut,
   updateBoard,
   updateStockIn,
+  updateStockInGroup,
   updateStockOut,
 } from '../services/inventoryService';
 import { getDashboardSummary } from '../services/dashboardService';
@@ -88,6 +90,7 @@ import {
   runDbMaintenance,
   simulateTestError,
 } from '../services/devDiagnosticsService';
+import { getBootStatusSnapshot } from '../services/bootStatus';
 import type {
   AppErrorSeverity,
   AuditLogRow,
@@ -98,6 +101,7 @@ import type {
 import type {
   CreateStockInPayload,
   CreateStockOutPayload,
+  UpdateStockInGroupPayload,
   UpdateStockInPayload,
   UpdateStockOutPayload,
 } from '../../shared/types/movements';
@@ -344,9 +348,17 @@ export function registerIpcHandlers(): void {
     const user = requireRole(['developer', 'admin']);
     return updateStockIn(payload, user.id);
   });
+  handleSafe('sdn:movements:updateStockInGroup', (_e, payload: UpdateStockInGroupPayload) => {
+    const user = requireRole(['developer', 'admin']);
+    return updateStockInGroup(payload, user.id);
+  });
   handleSafe('sdn:movements:deleteStockIn', (_e, id: number) => {
     const user = requireRole(['developer', 'admin']);
     return deleteStockIn(Number(id), user.id);
+  });
+  handleSafe('sdn:movements:deleteStockInGroup', (_e, ids: number[]) => {
+    const user = requireRole(['developer', 'admin']);
+    return deleteStockInGroup(ids.map(Number), user.id);
   });
   handleSafe('sdn:movements:listStockOut', () => {
     requireRole(['developer', 'admin', 'viewer', 'data_entry']);
@@ -662,4 +674,6 @@ export function registerIpcHandlers(): void {
     const user = getCurrentUser();
     return quickRepairApp(user?.id ?? null);
   });
+
+  ipcMain.handle('sdn:system:getBootStatus', () => getBootStatusSnapshot());
 }

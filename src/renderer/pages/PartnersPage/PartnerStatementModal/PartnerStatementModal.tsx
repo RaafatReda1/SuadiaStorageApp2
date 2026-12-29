@@ -30,8 +30,8 @@ export function PartnerStatementModal(p: PartnerStatementModalProps) {
     else void window.sdnApi.movements.listStockIn().then((all) => setIns(all.filter((r) => r.supplierId === p.partnerId)));
   }, [p.open, isCli, p.partnerId, p.reloadKey]);
 
-  const fOuts = useMemo(() => outs.filter((r) => (mode === 'all' || (mode === 'cut' ? r.isPartial : mode === 'workshop' ? r.outType === 'workshop' : !r.isPartial && r.outType !== 'workshop')) && fuzzyMatchArabic(query, `${r.movementCode} ${r.boardName} ${r.boardSku} ${r.invoiceOrWoNumber ?? ''}`)), [outs, mode, query]);
-  const fIns = useMemo(() => ins.filter((r) => (mode === 'all' || r.qty >= 5) && fuzzyMatchArabic(query, `${r.movementCode} ${r.boardName} ${r.boardSku} ${r.invoiceNumber ?? ''} ${r.batchNumber ?? ''}`)), [ins, mode, query]);
+  const fOuts = useMemo(() => outs.filter((r) => (mode === 'all' || (mode === 'cut' ? r.isPartial : mode === 'workshop' ? r.outType === 'workshop' : !r.isPartial && r.outType !== 'workshop')) && fuzzyMatchArabic(query, `${r.movementCode} ${r.boardName} ${r.boardSku} ${r.variantName ?? ''} ${r.invoiceOrWoNumber ?? ''} ${r.notes ?? ''}`)), [outs, mode, query]);
+  const fIns = useMemo(() => ins.filter((r) => (mode === 'all' || r.qty >= 5) && fuzzyMatchArabic(query, `${r.movementCode} ${r.boardName} ${r.boardSku} ${r.variantName ?? ''} ${r.invoiceNumber ?? ''} ${r.batchNumber ?? ''} ${r.notes ?? ''}`)), [ins, mode, query]);
   const totalVal = isCli ? outs.reduce((s, r) => s + r.totalPrice, 0) : ins.reduce((s, r) => s + r.totalCost, 0);
   const maxVal = isCli ? Math.max(0, ...outs.map((r) => r.totalPrice)) : Math.max(0, ...ins.map((r) => r.totalCost));
   const totalQty = isCli ? outs.reduce((s, r) => s + r.qty, 0) : ins.reduce((s, r) => s + r.qty, 0);

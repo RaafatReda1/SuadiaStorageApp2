@@ -20,9 +20,10 @@ interface ArabicInquiryBarProps {
   summary: DashboardSummary;
   onSearch: (f: InquiryFilter) => void;
   onInspectBoard: (b: BoardWithStock) => void;
+  onInspectOp?: (op: import('../../../../shared/types/movements').OperationTarget) => void;
 }
 
-export function ArabicInquiryBar({ boards, summary, onSearch, onInspectBoard }: ArabicInquiryBarProps) {
+export function ArabicInquiryBar({ boards, summary, onSearch, onInspectBoard, onInspectOp }: ArabicInquiryBarProps) {
   const [text, setText] = useState('');
   const answer = useMemo(() => answerArabicInquiry(text, boards, summary), [text, boards, summary]);
 
@@ -43,7 +44,7 @@ export function ArabicInquiryBar({ boards, summary, onSearch, onInspectBoard }: 
           <button key={q} type="button" className={`${styles.chip} ${text === q ? styles.on : ''}`} onClick={() => setText(q)}>{q}</button>
         ))}
       </div>
-      {text.trim() && <LiveAnswerCard answer={answer} onClear={() => setText('')} onOpenExplorer={onSearch} onInspectBoard={onInspectBoard} />}
+      {text.trim() && <LiveAnswerCard answer={answer} onClear={() => setText('')} onOpenExplorer={onSearch} onInspectBoard={onInspectBoard} onInspectOp={onInspectOp} />}
     </div>
   );
 }

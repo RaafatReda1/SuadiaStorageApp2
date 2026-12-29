@@ -39,10 +39,10 @@ export function QuickWholeOutForm(p: QuickWholeOutFormProps) {
         {selBoard && <VariantChipsPicker variants={boardVars} value={p.variantId} onChange={p.setVariantId} />}
         <div className={styles.row3}>
           <Input label={p.unitMode === 'meters' ? 'الطول المطلوب (متر) *' : 'الكمية (ألواح) *'} type="number" step="0.1" min={0.1} value={p.qty} onChange={(e) => p.setQty(e.target.value)} hint={selVariant ? `المتاح من ${selVariant.variantName}: ${selVariant.totalMeters} م` : undefined} required />
-          <Input label={p.unitMode === 'meters' ? 'سعر المتر (ر.س)' : 'سعر اللوح (ر.س)'} value={p.unitPrice} onChange={(e) => p.setUnitPrice(e.target.value)} placeholder={selBoard ? `الافتراضي: ${defRate}` : 'السعر'} />
+          <Input label={p.unitMode === 'meters' ? 'سعر المتر (ر.س) *' : 'سعر اللوح (ر.س) *'} type="number" step="0.01" min={0.01} value={p.unitPrice} onChange={(e) => p.setUnitPrice(e.target.value)} placeholder={selBoard ? `الافتراضي: ${defRate}` : 'السعر'} required={defRate <= 0} />
           <div className={styles.invWrap}><Input label={p.outType === 'workshop' ? 'رقم أمر العمل *' : 'رقم الفاتورة *'} value={p.invoiceNo} onChange={(e) => p.setInvoiceNo(e.target.value)} placeholder={p.outType === 'workshop' ? 'WO-105' : 'INV-520'} required /><button type="button" className={styles.magicBtn} onClick={p.suggestNextInvoice} title="توليد رقم عشوائي جديد"><Wand2 size={14} /></button></div>
         </div>
-        <div className={styles.row2}><Input label="تاريخ الحركة" type="date" value={p.movementDate} onChange={(e) => p.setMovementDate(e.target.value)} /><Input label="ملاحظات" value={p.notes} onChange={(e) => p.setNotes(e.target.value)} placeholder="تفاصيل التسليم أو الموقع (اختياري)" /></div>
+        <div className={styles.row2}><Input label="تاريخ الحركة *" type="date" value={p.movementDate} onChange={(e) => p.setMovementDate(e.target.value)} required /><Input label="ملاحظات" value={p.notes} onChange={(e) => p.setNotes(e.target.value)} placeholder="تفاصيل التسليم أو الموقع (اختياري)" /></div>
       </div>
       <DispatchOrderSummary board={selBoard} variant={selVariant} unitMode={p.unitMode} clientName={selClient?.name ?? ''} outType={p.outType} qty={valNum} unitPrice={unitNum} submitting={p.submitting} readOnly={p.readOnly} />
     </form>

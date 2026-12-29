@@ -181,7 +181,9 @@ export function getDashboardSummary(): DashboardSummary {
     boardSalesEvents,
     topClients: Array.from(clientMap.values()).sort((a, b) => b.totalValue - a.totalValue).slice(0, 5),
     lowStockBoards,
-    recentIn: ins.slice(0, 6),
-    recentOut: outs.slice(0, 6),
+    recentIn: ins.slice(0, 12),
+    recentOut: outs.slice(0, 10),
+    allIn: ins,
+    allOut: outs,
   };
 }

@@ -25,7 +25,9 @@ export function BoardsTab({ boards, categories, readOnly, onAdd, onEdit, onHisto
     if (status !== 'all' && b.status !== status) return false;
     if (material !== 'all' && b.materialType !== material) return false;
     if (categoryId !== 'all' && String(b.categoryId) !== categoryId) return false;
-    return fuzzyMatchArabic(query, `${b.name} ${b.skuCode} ${b.categoryName} ${b.supplierName} ${b.color?.primaryName ?? ''}`);
+    const varText = (b.variants ?? []).map((v) => v.variantName).join(' ');
+    const pieceText = (b.partialPieces ?? []).map((p) => p.pieceCode).join(' ');
+    return fuzzyMatchArabic(query, `${b.name} ${b.skuCode} ${b.categoryName} ${b.supplierName} ${b.color?.primaryName ?? ''} ${varText} ${pieceText}`);
   }), [boards, query, status, material, categoryId]);
 
   return (

@@ -62,7 +62,11 @@ export function buildReportData(filter: ReportFilter): ReportPayload {
     }
     if (q) {
       items = items.filter((b) =>
-        matchesQ([b.skuCode, b.name, b.categoryName, b.supplierName, b.color?.primaryName]),
+        matchesQ([
+          b.skuCode, b.name, b.categoryName, b.supplierName, b.color?.primaryName,
+          ...b.variants.map((v) => v.variantName),
+          ...b.partialPieces.map((p) => p.pieceCode),
+        ]),
       );
     }
 
@@ -139,7 +143,7 @@ export function buildReportData(filter: ReportFilter): ReportPayload {
       const b = boardMap.get(r.boardId);
       if (filter.materialType && filter.materialType !== 'all' && b?.materialType !== filter.materialType) return false;
       if (filter.categoryId && filter.categoryId !== 'all' && b?.categoryId !== filter.categoryId) return false;
-      return matchesQ([r.movementCode, r.boardSku, r.boardName, r.supplierName, r.invoiceNumber, r.batchNumber]);
+      return matchesQ([r.movementCode, r.boardSku, r.boardName, r.variantName, r.supplierName, r.invoiceNumber, r.batchNumber, r.notes, r.createdByName]);
     });
     const totalQty = filtered.reduce((s, r) => s + r.qty, 0);
     const totalVal = Number(filtered.reduce((s, r) => s + r.totalCost, 0).toFixed(2));
@@ -149,9 +153,10 @@ export function buildReportData(filter: ReportFilter): ReportPayload {
       invoiceNumber: r.invoiceNumber ?? '-',
       supplierName: r.supplierName,
       boardSku: r.boardSku,
-      boardName: r.boardName,
+      boardName: r.variantName ? `${r.boardName} (${r.variantName})` : r.boardName,
       qty: r.qty,
       cost: r.cost,
+      pricePerMeter1d: r.pricePerMeter1d ?? '-',
       totalCost: r.totalCost,
       batchNumber: r.batchNumber ?? '-',
     }));
@@ -193,7 +198,7 @@ export function buildReportData(filter: ReportFilter): ReportPayload {
       const b = boardMap.get(r.boardId);
       if (filter.materialType && filter.materialType !== 'all' && b?.materialType !== filter.materialType) return false;
       if (filter.categoryId && filter.categoryId !== 'all' && b?.categoryId !== filter.categoryId) return false;
-      return matchesQ([r.movementCode, r.boardSku, r.boardName, r.clientName, r.invoiceOrWoNumber]);
+      return matchesQ([r.movementCode, r.boardSku, r.boardName, r.variantName, r.clientName, r.invoiceOrWoNumber, r.notes, r.createdByName]);
     });
     const totalQty = Number(filtered.reduce((s, r) => s + r.qty, 0).toFixed(2));
     const totalVal = Number(filtered.reduce((s, r) => s + r.totalPrice, 0).toFixed(2));

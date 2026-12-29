@@ -41,4 +41,9 @@
 .delBtn { color: var(--status-err-text) !important; }
 .delRow { display: flex; align-items: center; gap: 8px; font-size: var(--text-xs); color: var(--status-err-text); font-weight: 600; }
 
+.varList { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 9px; background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); }
+.varRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: var(--text-xs); }
+.vName { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text-primary); }
+.vDot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); display: inline-block; }
+.sub2d { font-size: 0.68rem; color: var(--text-muted); font-weight: 500; }
 @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }

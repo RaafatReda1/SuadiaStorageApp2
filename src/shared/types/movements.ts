@@ -15,6 +15,7 @@ export interface StockInRecord {
   boardSku: string;
   variantId?: number | null;
   variantName?: string | null;
+  variantHex?: string | null;
   supplierId: number | null;
   supplierName: string;
   qty: number;
@@ -70,6 +71,7 @@ export interface StockOutRecord {
   boardSku: string;
   variantId?: number | null;
   variantName?: string | null;
+  variantHex?: string | null;
   clientId: number | null;
   clientName: string;
   outType: OutType;
@@ -127,6 +129,20 @@ export interface UpdateStockInPayload {
   notes?: string | null;
 }
 
+export interface UpdateStockInGroupPayload {
+  movementDate?: string;
+  invoiceNumber: string;
+  batchNumber: string;
+  boardId?: number;
+  supplierId?: number | null;
+  cost?: number;
+  sellingPrice?: number;
+  pricePerMeter1d?: number | null;
+  pricePerSqm2d?: number | null;
+  notes?: string | null;
+  lines: { id: number; qty: number }[];
+}
+
 export interface UpdateStockOutPayload {
   id: number;
   movementCode?: string;
@@ -145,7 +161,7 @@ export interface UpdateStockOutPayload {
 }
 
 export type OperationTarget =
-  | { kind: 'in'; record: StockInRecord }
+  | { kind: 'in'; record: StockInRecord; groupRecords?: StockInRecord[] }
   | { kind: 'out'; record: StockOutRecord };
 
 export interface BoardHistoryEntry {

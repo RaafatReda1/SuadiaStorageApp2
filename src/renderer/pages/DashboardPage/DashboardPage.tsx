@@ -37,7 +37,7 @@ export function DashboardPage({ summary, boards, entranceReady = true, onInquiry
   if (!summary || !finSummary) return <p className={styles.loading}>جاري تحميل مؤشرات المخزون...</p>;
   return (
     <div ref={rootRef} className={styles.page}>
-      <div data-dash-search><ArabicInquiryBar boards={boards} summary={summary} onSearch={onInquiry} onInspectBoard={onInspectBoard} /></div>
+      <div data-dash-search><ArabicInquiryBar boards={boards} summary={summary} onSearch={onInquiry} onInspectBoard={onInspectBoard} onInspectOp={onInspectOp} /></div>
       <section className={styles.section}><div data-dash-head><SectionHeader icon={<Package size={17} />} title="نظرة عامة على المخزون" subtitle="قيمة الألواح المتوفرة والأرصدة الجاهزة والبواقي وتنبيهات التوريد" tone="lime" badge={`${summary.totalSkus} صنف`} /></div><KpiGrid summary={summary} onJump={onJump} /></section>
       <section className={styles.section} data-dash-section data-tour="dash-finance"><div className={styles.finHead}><SectionHeader icon={<TrendingUp size={17} />} title="الأداء المالي والتدفق النقدي" subtitle="تحكم بالفترة الزمنية والتجميع (أيام / أسابيع / أشهر / سنوات) للوحة كاملة أو لكل رسم" tone="ok" badge={`هامش ${finSummary.profitMarginPct}%`} /><ChartPeriodControls granularity={gp.period.granularity} onGranularity={gp.setGranularity} range={gp.period.range} onRange={gp.setRange} fromDate={gp.period.fromDate} toDate={gp.period.toDate} onFromDate={gp.setFromDate} onToDate={gp.setToDate} /></div>
         <FinancialStrip summary={finSummary} />

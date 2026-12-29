@@ -3,11 +3,96 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*; script-src 'self' 'unsafe-inline' http://localhost:* http://127.0.0.1:*; style-src 'self' 'unsafe-inline' http://localhost:* http://127.0.0.1:*; img-src 'self' data: blob: http://localhost:* http://127.0.0.1:*; font-src 'self' data: http://localhost:* http://127.0.0.1:*; connect-src 'self' http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*;" />
     <link rel="icon" type="image/png" href="/src/renderer/assets/app-icon.png" />
     <title>سدن | نظام إدارة مخزون الألواح</title>
+    <style>
+      .sdn-pre { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: #0e1310; color: #f3f5f1; font-family: system-ui, -apple-system, sans-serif; z-index: 9999; }
+      .sdn-card { width: min(440px, 92vw); background: #141b17; border: 1px solid #26312a; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+      .sdn-top { display: flex; justify-content: space-between; align-items: center; }
+      .sdn-top strong { font-size: 17px; color: #f3f5f1; }
+      .sdn-pct { font-size: 13px; font-weight: 800; color: #9dc209; font-variant-numeric: tabular-nums; }
+      .sdn-bar { height: 8px; border-radius: 999px; background: #202a24; overflow: hidden; }
+      .sdn-fill { height: 100%; width: 55%; background: linear-gradient(90deg, #7fa307, #9dc209); transition: width 0.25s ease; }
+      .sdn-msg { font-size: 13px; color: #b7c2b9; }
+      .sdn-steps { display: flex; gap: 8px; flex-wrap: wrap; font-size: 11px; color: #8c988f; }
+      .sdn-err { display: none; background: #36191a; border: 1px solid #7f292b; color: #fecaca; border-radius: 10px; padding: 10px 12px; font-size: 12px; flex-direction: column; gap: 8px; }
+      .sdn-retry { align-self: flex-start; border: none; border-radius: 8px; padding: 6px 14px; background: #9dc209; color: #111312; font-weight: 700; cursor: pointer; font-family: inherit; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="sdn-pre">
+        <div class="sdn-card">
+          <div class="sdn-top"><strong>سدن | نظام إدارة المخزون</strong><span id="sdn-pct" class="sdn-pct">55%</span></div>
+          <div class="sdn-bar"><div id="sdn-fill" class="sdn-fill"></div></div>
+          <div id="sdn-msg" class="sdn-msg">جاري تحميل ملفات الواجهة التفاعلية...</div>
+          <div id="sdn-steps" class="sdn-steps"><span>● قاعدة البيانات</span><span>● الاتصال</span><span>◐ تحميل الواجهة</span></div>
+          <div id="sdn-err" class="sdn-err">
+            <div id="sdn-err-txt"></div>
+            <button type="button" class="sdn-retry" onclick="window.location.reload()">إعادة المحاولة</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var fill = document.getElementById('sdn-fill');
+        var pctEl = document.getElementById('sdn-pct');
+        var msgEl = document.getElementById('sdn-msg');
+        var errBox = document.getElementById('sdn-err');
+        var errTxt = document.getElementById('sdn-err-txt');
+        var stepsEl = document.getElementById('sdn-steps');
+        window.__sdnReactMounted = false;
+        window.__sdnBoot = function (pct, msg) {
+          if (fill) fill.style.width = pct + '%';
+          if (pctEl) pctEl.textContent = pct + '%';
+          if (msgEl && msg) msgEl.textContent = msg;
+        };
+        function showBootError(reason) {
+          if (window.__sdnReactMounted) return;
+          var tries = Number(sessionStorage.getItem('sdn_boot_retry') || '0');
+          if (tries < 2 && /localhost|127\.0\.0\.1|main\.tsx/i.test(reason)) {
+            sessionStorage.setItem('sdn_boot_retry', String(tries + 1));
+            if (msgEl) msgEl.textContent = 'جاري إعادة الاتصال بخادم الواجهة (' + (tries + 1) + '/2)...';
+            setTimeout(function () { window.location.reload(); }, 650);
+            return;
+          }
+          if (fill) { fill.style.width = '100%'; fill.style.background = '#e5484d'; }
+          if (msgEl) msgEl.textContent = 'توقف التحميل أثناء التشغيل';
+          if (errTxt) errTxt.textContent = reason;
+          if (errBox) errBox.style.display = 'flex';
+        }
+        window.addEventListener('error', function (ev) {
+          if (window.__sdnReactMounted) return;
+          var target = ev.target && (ev.target.src || ev.target.href);
+          showBootError(target ? 'تعذر تحميل المورد: ' + target : (ev.message || 'خطأ غير متوقع أثناء تحميل الواجهة'));
+        }, true);
+        window.addEventListener('unhandledrejection', function (ev) {
+          if (window.__sdnReactMounted) return;
+          var r = ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason || 'خطأ غير معالج');
+          showBootError(r);
+        });
+        if (window.sdnApi && window.sdnApi.system && window.sdnApi.system.getBootStatus) {
+          window.sdnApi.system.getBootStatus().then(function (st) {
+            if (window.__sdnReactMounted || !st) return;
+            window.__sdnBoot(st.progress, st.currentAr);
+            if (stepsEl && st.steps) {
+              stepsEl.innerHTML = st.steps.map(function (s) {
+                var ic = s.status === 'done' ? '✓' : s.status === 'error' ? '✕' : '◐';
+                return '<span>' + ic + ' ' + s.labelAr + (s.ms != null ? ' (' + s.ms + 'ms)' : '') + '</span>';
+              }).join('');
+            }
+            if (st.error) showBootError(st.error);
+          }).catch(function () {});
+        }
+        setTimeout(function () {
+          if (!window.__sdnReactMounted && errBox && errBox.style.display !== 'flex') {
+            showBootError('استغرق تحميل الواجهة وقتاً أطول من المعتاد. اضغط إعادة المحاولة.');
+          }
+        }, 10000);
+      })();
+    </script>
     <script type="module" src="/src/renderer/main.tsx"></script>
   </body>
 </html>

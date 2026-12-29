@@ -34,9 +34,9 @@ export function VariantStockInList(p: VariantStockInListProps) {
           return (
             <div key={r.key} className={styles.row}>
               <input type="color" className={styles.cPick} value={r.baseHex} onChange={(e) => p.onUpdate(r.key, { baseHex: e.target.value })} title="لون التمييز" />
-              <input className={styles.inp} value={r.variantName} onChange={(e) => p.onUpdate(r.key, { variantName: e.target.value, existingVariantId: null })} placeholder="اسم اللون (مثال: أحمر، أزرق)" />
+              <input className={styles.inp} value={r.variantName} onChange={(e) => p.onUpdate(r.key, { variantName: e.target.value, existingVariantId: null })} placeholder="اسم اللون * (أحمر، أزرق...)" required />
               <div className={styles.presets}>{QUICK_COLS.map(([lbl, hex]) => <button key={lbl} type="button" className={styles.dot} style={{ background: hex }} title={lbl} onClick={() => p.onUpdate(r.key, { variantName: lbl, baseHex: hex, existingVariantId: null })} />)}</div>
-              <div className={styles.amtWrap}><input className={styles.amtInp} type="number" step="0.1" min="0" value={r.amount} onChange={(e) => p.onUpdate(r.key, { amount: e.target.value })} /><span className={styles.unitLbl}>{p.inputUnit === 'boards' ? `لوح = ${eqM} م` : 'متر'}</span></div>
+              <div className={styles.amtWrap}><input className={styles.amtInp} type="number" step="0.1" min="0.1" value={r.amount} onChange={(e) => p.onUpdate(r.key, { amount: e.target.value })} required /><span className={styles.unitLbl}>{p.inputUnit === 'boards' ? `لوح = ${eqM} م` : 'متر'}</span></div>
               {p.rows.length > 1 && <button type="button" className={styles.delBtn} onClick={() => p.onRemove(r.key)} title="حذف"><Trash2 size={14} /></button>}
             </div>
           );

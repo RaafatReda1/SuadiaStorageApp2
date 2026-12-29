@@ -12,7 +12,8 @@ body,
   padding: 0;
 }
 
-body {
+body,
+#root {
   font-family: var(--font-arabic);
   background: var(--bg-canvas);
   color: var(--text-primary);

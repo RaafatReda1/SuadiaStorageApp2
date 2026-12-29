@@ -1,8 +1,4 @@
-.grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  align-items: start;
-}
-@media (max-width: 980px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 580px) { .grid { grid-template-columns: 1fr; } }
+.wrap { display: flex; flex-direction: column; gap: 6px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: start; }
+.optBtn { align-self: flex-start; border: none; background: transparent; color: var(--text-muted); font-size: var(--text-xs); cursor: pointer; padding: 2px 4px; font-weight: 600; }
+.optBtn:hover { color: var(--sdn-lime-text); }

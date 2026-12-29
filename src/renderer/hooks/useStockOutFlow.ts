@@ -47,20 +47,29 @@ export function useStockOutFlow(reloadKey: number, onSuccess: () => void) {
     setInvoiceNo(suggestRandomOutInvoice(outType, records.map((r) => r.invoiceOrWoNumber)));
   }, [outType, records]);
 
-  const submitWhole = async () => {
+  const submitWhole = async (boards: BoardWithStock[]) => {
     if (lockRef.current) return;
     if (!boardId) throw new Error('يرجى اختيار الصنف أولاً');
+    const b = boards.find((x) => String(x.id) === boardId);
+    if (b && (b.variants ?? []).length > 0 && !variantId) throw new Error('يرجى اختيار اللون المطلوب الصرف منه');
     const val = Number(toLatinDigits(qty)) || 0;
-    if (val <= 0) throw new Error('يرجى إدخال الكمية أو الطول المطلوب');
+    if (val <= 0) throw new Error('يرجى إدخال الكمية أو الطول المطلوب أكبر من صفر');
+    if (!movementDate.trim()) throw new Error('يرجى تحديد تاريخ الحركة');
     if (!invoiceNo.trim()) {
       throw new Error(outType === 'workshop' ? 'يرجى إدخال رقم أمر العمل قبل الحفظ' : 'يرجى إدخال رقم الفاتورة قبل الحفظ');
+    }
+    const singleM = b && b.lengthCm > 0 ? b.lengthCm / 100 : 1;
+    const defRate = b ? (unitMode === 'meters' ? (b.pricePerMeter1d ?? (b.defaultSellingPrice > 0 ? Number((b.defaultSellingPrice / singleM).toFixed(2)) : 0)) : b.defaultSellingPrice) : 0;
+    const customPrice = unitPrice.trim() ? Number(toLatinDigits(unitPrice)) : undefined;
+    const effectiveRate = customPrice !== undefined ? customPrice : defRate;
+    if (!Number.isFinite(effectiveRate) || effectiveRate <= 0) {
+      throw new Error('يرجى إدخال سعر بيع صحيح أكبر من صفر ر.س');
     }
     lockRef.current = true;
     setSubmitting(true);
     try {
-      const customPrice = unitPrice.trim() ? Number(toLatinDigits(unitPrice)) : undefined;
       await window.sdnApi.movements.recordStockOut({
-        movementDate: movementDate || new Date().toISOString().slice(0, 10),
+        movementDate,
         invoiceOrWoNumber: invoiceNo.trim(),
         boardId: Number(boardId),
         variantId: variantId ? Number(variantId) : null,

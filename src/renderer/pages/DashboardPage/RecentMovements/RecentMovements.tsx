@@ -5,6 +5,7 @@ import { InfoTooltip } from '../../../components/common/InfoTooltip/InfoTooltip'
 import { CARD_HELP } from '../../../utils/dashboardHelpTexts';
 import { formatCurrency } from '../../../utils/formatCurrency';
 import { formatDate } from '../../../utils/formatDate';
+import { groupStockInOperations } from '../../../utils/groupStockInOperations';
 import styles from './RecentMovements.module.css';
 
 interface RecentMovementsProps {
@@ -13,16 +14,17 @@ interface RecentMovementsProps {
 }
 
 export function RecentMovements({ recentIn, recentOut, onInspectOp }: RecentMovementsProps) {
+  const inGroups = groupStockInOperations(recentIn).slice(0, 6);
   return (
     <Card className={styles.card}>
       <div className={styles.titleRow}><h3 className={styles.title}>أحدث حركات الوارد والمنصرف</h3><InfoTooltip {...CARD_HELP.recentMovements} /></div>
       <div className={styles.cols}>
         <div className={styles.col}>
           <span className={styles.sub}>الوارد</span>
-          {recentIn.map((r) => (
-            <button key={r.id} type="button" className={styles.row} onClick={() => onInspectOp?.({ kind: 'in', record: r })} title="اضغط لمعاينة أو تعديل العملية">
-              <div className={styles.info}><strong>{r.boardName}</strong><div className={styles.meta}>{r.supplierName} • {formatDate(r.movementDate)}</div></div>
-              <Badge tone="ok">+{r.qty}</Badge>
+          {inGroups.map((g) => (
+            <button key={g.key} type="button" className={styles.row} onClick={() => onInspectOp?.({ kind: 'in', record: g.records[0], groupRecords: g.records })} title="اضغط لمعاينة أو تعديل العملية">
+              <div className={styles.info}><strong>{g.boardName}{g.lines.length > 1 ? ` (${g.lines.length} ألوان)` : ''}</strong><div className={styles.meta}>{g.invoiceNumber || g.primaryCode} • {g.supplierName} • {formatDate(g.movementDate)}</div></div>
+              <Badge tone="ok">+{g.totalQty}</Badge>
             </button>
           ))}
         </div>

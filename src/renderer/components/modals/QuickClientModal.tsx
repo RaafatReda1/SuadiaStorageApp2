@@ -20,10 +20,9 @@ export function QuickClientModal({ open, initialName = '', onClose, onCreated, o
   useEffect(() => { if (open) { setName(initialName); setPhone(''); } }, [open, initialName]);
 
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (busy) return;
-    setBusy(true);
+    e.preventDefault(); e.stopPropagation();
+    if (!name.trim()) { onError('اسم العميل أو المشروع مطلوب'); return; }
+    if (busy) return; setBusy(true);
     try {
       const created = await window.sdnApi.inventory.createClient({ name, clientType, phone });
       setName(''); setPhone(''); setClientType('client');

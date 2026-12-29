@@ -85,6 +85,8 @@ export interface DashboardSummary {
   lowStockBoards: BoardWithStock[];
   recentIn: StockInRecord[];
   recentOut: StockOutRecord[];
+  allIn?: StockInRecord[];
+  allOut?: StockOutRecord[];
 }
 
 export interface InquiryFilter {
