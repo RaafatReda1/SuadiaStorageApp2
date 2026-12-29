@@ -16,8 +16,8 @@ function formatSarText(n: number): string {
 
 function statusPillHtml(text: string): string {
   if (text.includes('نفذ')) return `<span class="pill err">${text}</span>`;
-  if (text.includes('منخفض')) return `<span class="pill warn">${text}</span>`;
-  if (text.includes('قص')) return `<span class="pill info">${text}</span>`;
+  if (text.includes('منخفض') || text.includes('ورشة')) return `<span class="pill warn">${text}</span>`;
+  if (text.includes('قص') || text.includes('بالمتر')) return `<span class="pill info">${text}</span>`;
   return `<span class="pill ok">${text}</span>`;
 }
 

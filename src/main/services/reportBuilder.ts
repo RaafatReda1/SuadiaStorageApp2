@@ -209,12 +209,16 @@ export function buildReportData(filter: ReportFilter): ReportPayload {
       invoiceOrWoNumber: r.invoiceOrWoNumber ?? '-',
       clientName: r.clientName,
       boardSku: r.boardSku,
-      boardName: r.boardName,
-      modeLabel: r.isPartial
-        ? r.cutMode === '1d'
-          ? `قص طولي (${r.cutLengthCm} سم)`
-          : `قص ثنائي (${r.cutLengthCm}×${r.cutWidthCm} سم)`
-        : 'لوح كامل',
+      boardName: r.variantName ? `${r.boardName} (${r.variantName})` : r.boardName,
+      modeLabel: r.cutMode === 'meters'
+        ? `صرف بالمتر (${r.metersQty ?? Number(((r.cutLengthCm ?? 0) / 100).toFixed(2))} م)`
+        : r.isPartial
+          ? r.cutMode === '2d' && r.cutWidthCm
+            ? `قص مساحة (${r.cutLengthCm ?? 0}×${r.cutWidthCm} سم)`
+            : `قص طولي (${r.cutLengthCm ?? 0} سم)`
+          : r.outType === 'workshop'
+            ? 'صرف للورشة'
+            : 'بيع كامل',
       qty: r.qty,
       totalPrice: r.totalPrice,
     }));
@@ -239,7 +243,7 @@ export function buildReportData(filter: ReportFilter): ReportPayload {
         { key: 'totalPrice', labelAr: 'الإجمالي', type: 'currency' },
       ],
       rows,
-      rowMeta: filtered.map((r) => ({ tone: r.isPartial ? 'info' : 'ok' })),
+      rowMeta: filtered.map((r) => ({ tone: r.isPartial ? 'info' : r.outType === 'workshop' ? 'warn' : 'ok' })),
       totals: { movementCode: 'الإجمالي', qty: totalQty, totalPrice: totalVal },
     };
   }

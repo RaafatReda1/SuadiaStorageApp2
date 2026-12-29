@@ -80,7 +80,7 @@
             if (stepsEl && st.steps) {
               stepsEl.innerHTML = st.steps.map(function (s) {
                 var ic = s.status === 'done' ? '✓' : s.status === 'error' ? '✕' : '◐';
-                return '<span>' + ic + ' ' + s.labelAr + (s.ms != null ? ' (' + s.ms + 'ms)' : '') + '</span>';
+                return '<span>' + ic + ' ' + s.labelAr + '</span>';
               }).join('');
             }
             if (st.error) showBootError(st.error);

@@ -27,7 +27,7 @@ export function AppBootScreen() {
         <div className={styles.top}><strong>سدن | نظام إدارة المخزون</strong><span className={styles.pct}>{pct}%</span></div>
         <div className={styles.track}><div className={`${styles.fill} ${err ? styles.fillErr : ''}`} style={{ width: `${pct}%` }} /></div>
         <p className={styles.msg}>{err ? 'حدث عارض أثناء التهيئة' : msg}</p>
-        {steps.length > 0 && <div className={styles.steps}>{steps.map((s) => <span key={s.id} className={styles[s.status] ?? ''}>{s.status === 'done' ? '✓' : s.status === 'error' ? '✕' : '◐'} {s.labelAr}{s.ms != null ? ` (${s.ms}ms)` : ''}</span>)}</div>}
+        {steps.length > 0 && <div className={styles.steps}>{steps.map((s) => <span key={s.id} className={styles[s.status] ?? ''}>{s.status === 'done' ? '✓' : s.status === 'error' ? '✕' : '◐'} {s.labelAr}</span>)}</div>}
         {err && <div className={styles.err}><span>{err}</span><button type="button" className={styles.btn} onClick={() => { setErr(null); setMsg('إعادة التحقق...'); window.location.reload(); }}><RefreshCw size={13} /> إعادة المحاولة</button></div>}
       </div>
     </div>

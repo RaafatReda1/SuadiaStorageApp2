@@ -18,7 +18,7 @@ interface OperationEditFormProps {
 export function OperationEditForm({ target, boards, suppliers, clients, onCancel, onSaved, onError }: OperationEditFormProps) {
   const ed = useOperationEditor(target, boards, onSaved, onError);
   const totalVal = Number(ed.isIn ? ed.totalCost : ed.totalPrice) || 0;
-  const tag = ed.isIn ? (ed.grp ? `وارد موحد (${ed.grp.length} ألوان)` : 'تعديل وارد') : ed.isMeters ? 'صرف بالمتر 1D' : ed.rOut?.isPartial ? `قص ${ed.cutMode.toUpperCase()}` : 'ألواح كاملة';
+  const tag = ed.isIn ? (ed.grp ? `وارد موحد (${ed.grp.length} ألوان)` : 'تعديل وارد') : ed.isMeters ? 'صرف بالمتر' : ed.rOut?.isPartial ? (ed.cutMode === '2d' ? 'قص مساحة' : 'قص طولي') : 'ألواح كاملة';
   return (
     <form className={styles.form} onSubmit={(e) => void ed.submit(e)}>
       <div className={`${styles.banner} ${ed.invalidFin ? styles.banErr : ed.isLoss ? styles.banWarn : styles.banOk}`}>

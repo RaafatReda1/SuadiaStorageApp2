@@ -7,11 +7,11 @@ import styles from './ReportPreviewTable.module.css';
 export function ReportPreviewTable({ report }: { report: ReportPayload | null }) {
   if (!report) return null;
   const toneFor = (text: string) =>
-    text.includes('نفذ') ? 'err' : text.includes('منخفض') ? 'warn' : text.includes('قص') ? 'info' : 'ok';
-  const fmt = (val: string | number | undefined, type?: string) => {
-    if (type === 'status') return <Badge tone={toneFor(String(val ?? ''))}>{String(val ?? '')}</Badge>;
+    text.includes('نفذ') ? 'err' : text.includes('منخفض') || text.includes('ورشة') ? 'warn' : text.includes('قص') || text.includes('بالمتر') ? 'info' : 'ok';
+  const fmt = (val: string | number | null | undefined, type?: string) => {
+    if (type === 'status') return <Badge tone={toneFor(String(val ?? ''))}>{String(val ?? '—')}</Badge>;
     if (type === 'currency' && typeof val === 'number') return formatCompactCurrency(val);
-    return String(val ?? '');
+    return val === null || val === undefined || val === '' ? '—' : String(val);
   };
   return (
     <Card className={styles.card}>

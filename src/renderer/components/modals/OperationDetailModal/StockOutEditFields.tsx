@@ -27,7 +27,7 @@ export function StockOutEditFields({ ed, boards, clients }: { ed: ReturnType<typ
             <Input label="الطول المصروف (متر) *" type="number" step="0.1" min={0.1} value={ed.meters} onChange={(e) => ed.onMetersChange(e.target.value)} required />
           ) : isPart ? (
             <>
-              <Select label="وضع القص" value={ed.cutMode} onChange={(e) => ed.setCutMode(e.target.value as CutMode)}><option value="1d">قص طولي 1D</option><option value="2d">قص مساحة 2D</option></Select>
+              <Select label="نوع القص" value={ed.cutMode} onChange={(e) => ed.setCutMode(e.target.value as CutMode)}><option value="1d">قص طولي</option><option value="2d">قص مساحة (طول × عرض)</option></Select>
               <Input label="الطول (سم) *" type="number" step="0.5" min={1} value={ed.cutL} onChange={(e) => ed.setCutL(e.target.value)} required />
               {ed.cutMode === '2d' && <Input label="العرض (سم) *" type="number" step="0.5" min={1} value={ed.cutW} onChange={(e) => ed.setCutW(e.target.value)} required />}
             </>

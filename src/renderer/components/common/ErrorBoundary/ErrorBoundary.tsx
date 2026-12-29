@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <div className={styles.card}>
           <div className={styles.icon}><AlertTriangle size={28} /></div>
           <h2 className={styles.title}>حدث عارض غير متوقع في الواجهة</h2>
-          <p className={styles.desc}>تم حفظ التقرير تلقائياً. اضغط «إصلاح سريع والعودة» لمعالجة الحالة فوراً دون فقدان عملك.</p>
+          <p className={styles.desc}>حدث توقف مؤقت أثناء عرض هذه الشاشة وتم حفظ التقرير تلقائياً. اضغط «إصلاح سريع والعودة» للمتابعة فوراً.</p>
           <code className={styles.code} dir="ltr">{this.state.code}: {this.state.message}</code>
           <div className={styles.actions}>
             <button type="button" className={styles.btn} disabled={this.state.repairing} onClick={() => void this.repairAndRecover()}><Wrench size={16} /><span>{this.state.repairing ? 'جاري الإصلاح...' : 'إصلاح سريع والعودة'}</span></button>

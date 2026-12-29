@@ -19,7 +19,7 @@ export function StatementRows({ kind, ins, outs, onInspectOp }: StatementRowsPro
             <td><code dir="ltr" className={styles.code}>{r.movementCode}</code></td>
             <td>{formatDate(r.movementDate)}</td>
             <td><div className={styles.item}><strong>{r.boardName}</strong><small dir="ltr">{r.boardSku}</small></div></td>
-            <td>{r.isPartial ? <Badge tone="info">قص <span className="num">{r.cutLengthCm ?? 0}×{r.cutWidthCm ?? 0}</span></Badge> : r.outType === 'workshop' ? <Badge tone="warn">صرف ورشة</Badge> : <Badge tone="ok">بيع كامل</Badge>}</td>
+            <td>{r.cutMode === 'meters' ? <Badge tone="info">صرف <span className="num">{r.metersQty ?? Number(((r.cutLengthCm ?? 0) / 100).toFixed(2))}</span> م</Badge> : r.isPartial ? <Badge tone="info">{r.cutWidthCm ? `قص ${r.cutLengthCm ?? 0}×${r.cutWidthCm} سم` : `قص ${r.cutLengthCm ?? 0} سم`}</Badge> : r.outType === 'workshop' ? <Badge tone="warn">صرف ورشة</Badge> : <Badge tone="ok">بيع كامل</Badge>}</td>
             <td>{r.invoiceOrWoNumber ? <span dir="ltr">{r.invoiceOrWoNumber}</span> : '—'}</td>
             <td className={styles.cCenter}><span className="num">{r.qty}</span></td>
             <td className={styles.cEnd}><span className="num">{formatCurrency(r.unitPrice)}</span></td>

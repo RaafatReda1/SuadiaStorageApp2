@@ -20,7 +20,7 @@ export function BoardsTableView({ boards, readOnly, onEdit, onHistory }: BoardsT
             <th>العينة</th><th>الصنف / الكود</th><th>الفئة</th><th>المقاس</th>
             <th className={styles.cCenter}>كامل</th><th className={styles.cCenter}>بواقي</th>
             <th className={styles.cEnd}>التكلفة</th><th className={styles.cEnd}>البيع</th>
-            <th className={styles.cEnd}>1D / 2D</th><th className={styles.cCenter}>الحالة</th><th className={styles.cAct}>إجراء</th>
+            <th className={styles.cEnd}>سعر المتر / م²</th><th className={styles.cCenter}>الحالة</th><th className={styles.cAct}>إجراء</th>
           </tr></thead>
           <tbody>{boards.map((b) => (
             <tr key={b.id}>
