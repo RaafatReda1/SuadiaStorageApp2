@@ -14,10 +14,11 @@ interface BoardRackCardProps {
   onCalcRemaining?: (board: BoardWithStock) => void;
 }
 
-export function BoardRackCard({ board: b, onSelectWhole, onSelectPiece, onCalcRemaining }: BoardRackCardProps) {
+export function BoardRackCard({ board: b, onSelectWhole, onCalcRemaining }: BoardRackCardProps) {
   const tone = b.status === 'متوفر' ? 'ok' : b.status === 'نفذ' ? 'err' : 'warn';
   const patLabel = getPatternLabelAr(b.color);
   const canOpen = b.wholeQty > 0;
+  const vars = b.variants ?? [];
   return (
     <article className={styles.card}>
       <div className={styles.head}>
@@ -30,17 +31,17 @@ export function BoardRackCard({ board: b, onSelectWhole, onSelectPiece, onCalcRe
         <div className={styles.slab}><SlabSvgSurface color={b.color} height={96} /></div>
       </button>
       <div className={styles.specs}>
-        <div className={styles.spec}><span>المتوفر</span><strong><span className="num">{b.wholeQty}</span> لوح</strong></div>
-        <div className={styles.spec}><span>المقاس (سم)</span><strong><span className="num">{b.lengthCm}×{b.widthCm}</span> <small>×{b.thicknessCm}</small></strong></div>
+        <div className={styles.spec}><span>إجمالي المتبقي</span><strong><span className="num">{b.totalAvailableMeters1d}</span> م</strong></div>
+        <div className={styles.spec}><span>طول اللوح</span><strong><span className="num">{Number((b.lengthCm / 100).toFixed(2))}</span> م</strong></div>
         <div className={styles.spec}><span>سعر اللوح</span><strong title={formatCurrency(b.defaultSellingPrice)}><span className="num">{formatCompactCurrency(b.defaultSellingPrice)}</span></strong></div>
       </div>
       <div className={styles.remBox}>
-        {b.partialPieces.length > 0 ? (
-          <><span className={styles.remLbl}>بواقي جاهزة (<span className="num">{b.partialPieces.length}</span>):</span><div className={styles.remList}>{b.partialPieces.map((p) => <button key={p.id} type="button" className={styles.remChip} onClick={() => onSelectPiece(b, p)}><span className="num">{p.remainingLengthCm}×{p.remainingWidthCm}</span> سم</button>)}</div></>
-        ) : <span className={styles.noRem}>لا توجد بواقي مقصوصة حالياً</span>}
+        {vars.length > 0 ? (
+          <><span className={styles.remLbl}>الألوان المتوفرة (<span className="num">{vars.length}</span>):</span><div className={styles.remList}>{vars.map((v) => <span key={v.id} className={styles.remChip}>{v.variantName}: <span className="num">{v.totalMeters} م</span></span>)}</div></>
+        ) : <span className={styles.noRem}>لا توجد متغيرات لونية مسجلة</span>}
       </div>
       <div className={styles.remStrip}>
-        <span>المتبقي: <strong><span className="num">{b.totalAvailableMeters1d}</span> م</strong> • <strong><span className="num">{b.totalAvailableSqm}</span> م²</strong></span>
+        <span>ألواح مكافئة: <strong><span className="num">{b.wholeQty}</span> لوح</strong></span>
         {onCalcRemaining && <button type="button" className={styles.calcBtn} onClick={() => onCalcRemaining(b)} title="حاسبة المتبقي من هذا اللوح"><Ruler size={12} /><span>حاسبة</span></button>}
       </div>
       <button type="button" className={`${styles.cta} ${!canOpen ? styles.ctaMuted : ''}`} onClick={() => onSelectWhole(b)}>

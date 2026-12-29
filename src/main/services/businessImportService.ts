@@ -4,6 +4,7 @@ import Database from 'better-sqlite3';
 import { getLiveDb, getWriteSqlite } from '../db/connection';
 import {
   boardPieces,
+  boardVariants,
   boards,
   categories,
   clients,
@@ -71,6 +72,7 @@ export function clearBusinessTablesOnly(): void {
   live.delete(stockOut).run();
   live.delete(stockIn).run();
   live.delete(boardPieces).run();
+  live.delete(boardVariants).run();
   live.delete(boards).run();
   live.delete(clients).run();
   live.delete(suppliers).run();

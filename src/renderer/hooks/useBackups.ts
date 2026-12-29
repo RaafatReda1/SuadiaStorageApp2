@@ -68,6 +68,7 @@ export function useBackups(reloadKey: number) {
   };
 
   const createBackup = async () => {
+    if (!folderName.trim()) throw new Error('يرجى إدخال اسم مجلد النسخة الاحتياطية');
     setCreating(true);
     try {
       const filter = scopeMode === 'full'
@@ -84,6 +85,12 @@ export function useBackups(reloadKey: number) {
         notes,
         filter,
       });
+      const now = new Date();
+      setFolderName(`backup_${now.toISOString().slice(0, 10)}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`);
+      setNotes('');
+      setSelectedBoardIds([]);
+      setFromDate('');
+      setToDate('');
       await load();
       return m;
     } finally {

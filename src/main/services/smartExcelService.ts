@@ -6,7 +6,9 @@ import { eq } from 'drizzle-orm';
 import { getLiveDb, getWriteSqlite } from '../db/connection';
 import { boards, categories, clients, colors, stockIn, stockOut, suppliers } from '../db/schema';
 import { writeAuditLog } from '../db/helpers';
+import { boardVariants } from '../db/schema';
 import { clearBusinessTablesOnly, createSafetyBackup } from './businessImportService';
+import { backfillMissingVariants, ensureDefaultVariant, syncBoardWholeFromVariants } from './boardVariantHelpers';
 import { inferColorVisual } from './excelColorInfer';
 import type {
   BusinessImportMode,
@@ -384,6 +386,7 @@ export async function executeSmartExcelImport(
               totalCost: total, batchNumber: o.batchNumber || null, notes: o.notes || null, createdBy: actor.id,
             }).run();
             if (bRow) {
+              const singleM = bRow.lengthCm / 100;
               live.update(boards).set({
                 wholeQty: bRow.wholeQty + q,
                 defaultCost: bRow.defaultCost > 0 ? bRow.defaultCost : cost,
@@ -391,6 +394,12 @@ export async function executeSmartExcelImport(
                 pricePerMeter1d: bRow.pricePerMeter1d ?? p1d,
                 pricePerSqm2d: bRow.pricePerSqm2d ?? p2d,
               }).where(eq(boards.id, bId)).run();
+              const existingVars = live.select().from(boardVariants).where(eq(boardVariants.boardId, bId)).all();
+              if (existingVars.length > 0 && singleM > 0) {
+                const v0 = ensureDefaultVariant(live, bId);
+                live.update(boardVariants).set({ totalMeters: Number((v0.totalMeters + q * singleM).toFixed(2)) }).where(eq(boardVariants.id, v0.id)).run();
+                syncBoardWholeFromVariants(live, bId);
+              }
             }
             exIn.add(norm(mCode)); res.stockInAdded += 1;
           });
@@ -421,16 +430,25 @@ export async function executeSmartExcelImport(
             }).run();
             const bRow = live.select().from(boards).where(eq(boards.id, bId)).get();
             if (bRow) {
+              const singleM = bRow.lengthCm / 100;
               live.update(boards).set({
                 wholeQty: Math.max(0, bRow.wholeQty - Math.round(q)),
                 defaultSellingPrice: bRow.defaultSellingPrice > 0 ? bRow.defaultSellingPrice : uPrice,
               }).where(eq(boards.id, bId)).run();
+              const existingVars = live.select().from(boardVariants).where(eq(boardVariants.boardId, bId)).all();
+              if (existingVars.length > 0 && singleM > 0) {
+                const v0 = ensureDefaultVariant(live, bId);
+                live.update(boardVariants).set({ totalMeters: Math.max(0, Number((v0.totalMeters - q * singleM).toFixed(2))) }).where(eq(boardVariants.id, v0.id)).run();
+                syncBoardWholeFromVariants(live, bId);
+              }
             }
             exOut.add(norm(mCode)); res.stockOutAdded += 1;
           });
         }
       }
     }
+
+    backfillMissingVariants(sqlite);
 
     writeAuditLog({
       staffId: actor.id,

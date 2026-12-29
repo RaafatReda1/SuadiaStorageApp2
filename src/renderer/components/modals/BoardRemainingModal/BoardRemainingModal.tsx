@@ -14,6 +14,7 @@ interface BoardRemainingModalProps {
 
 export function BoardRemainingModal({ board, onClose }: BoardRemainingModalProps) {
   const b = board ? calcBoardRemaining(board) : null;
+  const vars = board?.variants ?? [];
   return (
     <Modal open={Boolean(board)} title={board ? `حاسبة الطول والمساحة المتبقية — ${board.name}` : ''} wide onClose={onClose}>
       {board && b && (
@@ -27,23 +28,19 @@ export function BoardRemainingModal({ board, onClose }: BoardRemainingModalProps
           </div>
           <div className={styles.heroes}>
             <div className={`${styles.hero} ${styles.lime}`}>
-              <span className={styles.hLbl}><Ruler size={14} /> إجمالي الطول المتبقي (1D)</span>
+              <span className={styles.hLbl}><Ruler size={14} /> إجمالي الطول المتبقي</span>
               <strong><span className="num">{b.totalLengthM}</span> م</strong>
-              <small><span className="num">{b.wholeLengthM}</span> م كامل + <span className="num">{b.partialLengthM}</span> م بواقي</small>
+              <small>طول اللوح: <span className="num">{b.singleLengthM}</span> م • يكافئ <span className="num">{b.equivalentBoards}</span> لوح</small>
             </div>
             <div className={`${styles.hero} ${styles.ok}`}>
-              <span className={styles.hLbl}><Maximize2 size={14} /> إجمالي المساحة المتبقية (2D)</span>
-              <strong><span className="num">{b.totalAreaSqm}</span> م²</strong>
-              <small><span className="num">{b.wholeAreaSqm}</span> م² كامل + <span className="num">{b.partialAreaSqm}</span> م² بواقي • {formatCompactCurrency(b.totalValue)}</small>
+              <span className={styles.hLbl}><Maximize2 size={14} /> القيمة والأمتار المربعة</span>
+              <strong><span className="num">{formatCompactCurrency(b.totalValue)}</span></strong>
+              <small>المساحة المكافئة: <span className="num">{b.totalAreaSqm}</span> م² • الألواح الكاملة: <span className="num">{board.wholeQty}</span></small>
             </div>
           </div>
-          <div className={styles.barWrap}>
-            <div className={styles.barLabels}><span>ألواح كاملة ({board.wholeQty}): <span className="num">{b.wholePct}%</span></span><span>بواقي ({board.partialCount}): <span className="num">{b.partialPct}%</span></span></div>
-            <div className={styles.bar}><span className={styles.bWhole} style={{ width: `${b.wholePct}%` }} /><span className={styles.bPart} style={{ width: `${b.partialPct}%` }} /></div>
-          </div>
           <PieceFitEstimator board={board} />
-          {b.remnants.length > 0 && (
-            <div className={styles.remList}><span className={styles.remTitle}>تفصيل البواقي المتاحة (<span className="num">{b.remnants.length}</span>):</span>{b.remnants.map((r) => <div key={r.piece.id} className={styles.remRow}><code dir="ltr">{r.piece.pieceCode}</code><span><span className="num">{r.piece.remainingLengthCm}×{r.piece.remainingWidthCm}</span> سم</span><span><span className="num">{r.lengthM}</span> م • <span className="num">{r.areaSqm}</span> م²</span><span className={styles.pct}><span className="num">{r.pctOfBoard}%</span></span></div>)}</div>
+          {vars.length > 0 && (
+            <div className={styles.remList}><span className={styles.remTitle}>تفصيل الألوان / المتغيرات (<span className="num">{vars.length}</span>):</span>{vars.map((v) => <div key={v.id} className={styles.remRow}><strong>{v.variantName}</strong><span><span className="num">{v.totalMeters}</span> م متبقي</span><span className={styles.pct}><span className="num">{v.wholeBoardsEquiv}</span> لوح كامل{v.remainderMeters > 0 ? ` + ${v.remainderMeters} م` : ''}</span></div>)}</div>
           )}
         </div>
       )}

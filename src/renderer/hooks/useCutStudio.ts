@@ -3,6 +3,7 @@ import type { BoardPiece, BoardWithStock } from '../../shared/types/inventory';
 import type { CutDirection, CutMode, OutType } from '../../shared/types/movements';
 import { calcCutPrice } from '../utils/calcCutPrice';
 import { calcRemainingRects } from '../utils/calcRemainingRects';
+import { suggestRandomOutInvoice } from '../utils/suggestNextCodes';
 import { toLatinDigits } from '../utils/toLatinDigits';
 
 export function useCutStudio(board: BoardWithStock, initialPiece: BoardPiece | null) {
@@ -20,15 +21,21 @@ export function useCutStudio(board: BoardWithStock, initialPiece: BoardPiece | n
   const [wholeQty, setWholeQty] = useState('0');
   const [manualPrice, setManualPrice] = useState('');
   const [clientId, setClientId] = useState('');
-  const [outType, setOutType] = useState<OutType>('sale');
-  const [invoiceNo, setInvoiceNo] = useState('');
+  const [outType, setOutTypeState] = useState<OutType>('sale');
+  const [invoiceNo, setInvoiceNo] = useState(() => suggestRandomOutInvoice('sale'));
   const [notes, setNotes] = useState('');
   const [markScrap, setMarkScrap] = useState(false);
+
+  const setOutType = useCallback((next: OutType) => {
+    setOutTypeState(next);
+    setInvoiceNo((cur) => (!cur.trim() || /^(INV|WO)-\d+$/i.test(cur.trim()) ? suggestRandomOutInvoice(next) : cur));
+  }, []);
 
   useEffect(() => {
     setCutLength(String(Math.min(200, Math.max(10, Math.floor(sourceL / 2)))));
     setCutWidth(String(Math.min(sourceW, Math.max(10, Math.floor(sourceW / 2)))));
-  }, [sourceL, sourceW]);
+    setInvoiceNo((cur) => (cur.trim() ? cur : suggestRandomOutInvoice(outType)));
+  }, [sourceL, sourceW, outType]);
 
   const setCutMode = useCallback(
     (next: CutMode) => {

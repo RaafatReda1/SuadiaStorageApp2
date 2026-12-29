@@ -32,7 +32,7 @@ export function CutConfirmForm(p: CutConfirmFormProps) {
           <option value="sale">بيع لعميل</option>
           <option value="workshop">صرف للورشة</option>
         </Select>
-        <Input label="رقم الفاتورة / الأمر" value={p.invoiceNo} onChange={(e) => p.onInvoice(e.target.value)} placeholder="INV-600" />
+        <Input label={p.outType === 'workshop' ? 'رقم أمر العمل *' : 'رقم الفاتورة *'} value={p.invoiceNo} onChange={(e) => p.onInvoice(e.target.value)} placeholder="INV-600" required />
       </div>
       <Input label="ملاحظات" value={p.notes} onChange={(e) => p.onNotes(e.target.value)} />
       <Button size="lg" disabled={p.disabled || p.busy} onClick={p.onSubmit}>

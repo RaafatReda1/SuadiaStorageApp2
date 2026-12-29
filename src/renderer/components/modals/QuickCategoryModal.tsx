@@ -20,9 +20,12 @@ export function QuickCategoryModal({ open, initialName = '', onClose, onCreated,
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation();
+    if (busy) return;
     setBusy(true);
     try {
       const created = await window.sdnApi.inventory.createCategory(name, material);
+      setName(''); setMaterial('marble');
       onCreated(created); onClose();
     } catch (err) { onError(err instanceof Error ? err.message : 'فشل إضافة الفئة'); }
     finally { setBusy(false); }

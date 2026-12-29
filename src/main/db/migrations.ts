@@ -74,6 +74,16 @@ CREATE TABLE IF NOT EXISTS boards (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS board_variants (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+  color_id INTEGER REFERENCES colors(id),
+  variant_name TEXT NOT NULL,
+  total_meters REAL NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS board_pieces (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   board_id INTEGER NOT NULL REFERENCES boards(id),
@@ -179,4 +189,28 @@ export function runMigrations(sqlite: Database.Database): void {
   if (!pieceCols.some((c) => c.name === 'shape_json')) {
     sqlite.exec('ALTER TABLE board_pieces ADD COLUMN shape_json TEXT');
   }
+  const inCols = sqlite.pragma('table_info(stock_in)') as { name: string }[];
+  if (!inCols.some((c) => c.name === 'variant_id')) {
+    sqlite.exec('ALTER TABLE stock_in ADD COLUMN variant_id INTEGER REFERENCES board_variants(id)');
+  }
+  if (!inCols.some((c) => c.name === 'meters_qty')) {
+    sqlite.exec('ALTER TABLE stock_in ADD COLUMN meters_qty REAL');
+  }
+  const outCols = sqlite.pragma('table_info(stock_out)') as { name: string }[];
+  if (!outCols.some((c) => c.name === 'variant_id')) {
+    sqlite.exec('ALTER TABLE stock_out ADD COLUMN variant_id INTEGER REFERENCES board_variants(id)');
+  }
+  if (!outCols.some((c) => c.name === 'meters_qty')) {
+    sqlite.exec('ALTER TABLE stock_out ADD COLUMN meters_qty REAL');
+  }
+  sqlite.exec(`
+    INSERT INTO board_variants (board_id, color_id, variant_name, total_meters)
+    SELECT b.id, b.color_id, COALESCE(c.primary_name, b.name),
+      ROUND(COALESCE(b.whole_qty, 0) * (b.length_cm / 100.0) + COALESCE((
+        SELECT SUM(bp.remaining_length_cm / 100.0) FROM board_pieces bp WHERE bp.board_id = b.id AND bp.status = 'partial'
+      ), 0), 2)
+    FROM boards b
+    LEFT JOIN colors c ON c.id = b.color_id
+    WHERE NOT EXISTS (SELECT 1 FROM board_variants bv WHERE bv.board_id = b.id);
+  `);
 }

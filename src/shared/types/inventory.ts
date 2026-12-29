@@ -138,10 +138,22 @@ export interface BoardPiece {
   updatedAt: string;
 }
 
+export interface BoardVariantStock {
+  id: number;
+  boardId: number;
+  colorId: number | null;
+  color: ColorSurface | null;
+  variantName: string;
+  totalMeters: number;
+  wholeBoardsEquiv: number;
+  remainderMeters: number;
+}
+
 export interface BoardWithStock extends BoardCatalogItem {
   categoryName: string;
   color: ColorSurface | null;
   supplierName: string;
+  variants: BoardVariantStock[];
   partialPieces: BoardPiece[];
   partialCount: number;
   totalAvailableSqm: number;

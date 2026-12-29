@@ -19,6 +19,10 @@
 .mat { font-size: 0.65rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-secondary); flex-shrink: 0; }
 .meta { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--text-muted); flex-wrap: wrap; }
 .sup { display: inline-flex; align-items: center; gap: 4px; font-size: 0.69rem; color: var(--text-secondary); }
+.vars { display: flex; flex-wrap: wrap; gap: 4px; }
+.vPill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; background: var(--bg-surface); border: 1px solid var(--border-subtle); font-size: 0.65rem; color: var(--text-secondary); }
+.vPill i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.4); }
+.vPill strong { color: var(--text-primary); }
 
 .metrics {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;

@@ -1,67 +1,89 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { BoardWithStock } from '../../shared/types/inventory';
 import type { OutType, StockOutRecord } from '../../shared/types/movements';
+import { suggestRandomOutInvoice } from '../utils/suggestNextCodes';
 import { toLatinDigits } from '../utils/toLatinDigits';
 
 export function useStockOutFlow(reloadKey: number, onSuccess: () => void) {
   const [records, setRecords] = useState<StockOutRecord[]>([]);
   const [movementDate, setMovementDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [boardId, setBoardId] = useState('');
+  const [variantId, setVariantId] = useState('');
+  const [unitMode, setUnitMode] = useState<'meters' | 'whole'>('meters');
   const [clientId, setClientId] = useState('');
-  const [outType, setOutType] = useState<OutType>('sale');
-  const [qty, setQty] = useState('1');
+  const [outType, setOutTypeState] = useState<OutType>('sale');
+  const [qty, setQty] = useState('');
   const [unitPrice, setUnitPrice] = useState('');
-  const [invoiceNo, setInvoiceNo] = useState('');
+  const [invoiceNo, setInvoiceNo] = useState(() => suggestRandomOutInvoice('sale'));
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const lockRef = useRef(false);
 
   const loadRecords = useCallback(async () => {
-    const list = await window.sdnApi.movements.listStockOut();
-    setRecords(list);
+    setRecords(await window.sdnApi.movements.listStockOut());
+  }, []);
+  useEffect(() => { void loadRecords(); }, [loadRecords, reloadKey]);
+
+  const setOutType = useCallback((next: OutType) => {
+    setOutTypeState(next);
+    setInvoiceNo((cur) => {
+      if (!cur.trim() || /^(INV|WO)-\d+$/i.test(cur.trim())) {
+        return suggestRandomOutInvoice(next, records.map((r) => r.invoiceOrWoNumber));
+      }
+      return cur;
+    });
+  }, [records]);
+
+  const selectBoard = useCallback((id: string, boards: BoardWithStock[]) => {
+    setBoardId(id);
+    const b = boards.find((x) => String(x.id) === id);
+    const vars = b?.variants ?? [];
+    const firstVar = vars.find((v) => v.totalMeters > 0) ?? vars[0];
+    setVariantId(firstVar ? String(firstVar.id) : '');
+    setQty((q) => q || '1');
   }, []);
 
-  useEffect(() => {
-    void loadRecords();
-  }, [loadRecords, reloadKey]);
-
   const suggestNextInvoice = useCallback(() => {
-    const prefix = outType === 'workshop' ? 'WO' : 'INV';
-    const re = new RegExp(`^${prefix}-(\\d+)$`, 'i');
-    let maxNum = outType === 'workshop' ? 100 : 500;
-    for (const r of records) {
-      const m = r.invoiceOrWoNumber?.trim().match(re);
-      if (m) maxNum = Math.max(maxNum, Number(m[1]));
-    }
-    setInvoiceNo(`${prefix}-${maxNum + 1}`);
+    setInvoiceNo(suggestRandomOutInvoice(outType, records.map((r) => r.invoiceOrWoNumber)));
   }, [outType, records]);
 
   const submitWhole = async () => {
+    if (lockRef.current) return;
+    if (!boardId) throw new Error('يرجى اختيار الصنف أولاً');
+    const val = Number(toLatinDigits(qty)) || 0;
+    if (val <= 0) throw new Error('يرجى إدخال الكمية أو الطول المطلوب');
+    if (!invoiceNo.trim()) {
+      throw new Error(outType === 'workshop' ? 'يرجى إدخال رقم أمر العمل قبل الحفظ' : 'يرجى إدخال رقم الفاتورة قبل الحفظ');
+    }
+    lockRef.current = true;
     setSubmitting(true);
     try {
+      const customPrice = unitPrice.trim() ? Number(toLatinDigits(unitPrice)) : undefined;
       await window.sdnApi.movements.recordStockOut({
         movementDate: movementDate || new Date().toISOString().slice(0, 10),
-        invoiceOrWoNumber: invoiceNo,
+        invoiceOrWoNumber: invoiceNo.trim(),
         boardId: Number(boardId),
+        variantId: variantId ? Number(variantId) : null,
         clientId: clientId ? Number(clientId) : null,
         outType,
-        cutMode: 'whole',
-        wholeQtyToSell: Number(toLatinDigits(qty)) || 1,
-        wholeUnitPrice: unitPrice.trim()
-          ? Number(toLatinDigits(unitPrice))
-          : undefined,
+        cutMode: unitMode === 'meters' ? 'meters' : 'whole',
+        wholeQtyToSell: unitMode === 'whole' ? Math.max(1, Math.round(val)) : 0,
+        metersToDeduct: unitMode === 'meters' ? val : undefined,
+        wholeUnitPrice: customPrice,
         notes,
       });
-      setInvoiceNo('');
-      setNotes('');
+      setBoardId(''); setVariantId(''); setClientId('');
+      setQty(''); setUnitPrice(''); setNotes('');
+      setInvoiceNo(suggestRandomOutInvoice(outType, [invoiceNo, ...records.map((r) => r.invoiceOrWoNumber)]));
       await loadRecords();
       onSuccess();
-    } finally {
-      setSubmitting(false);
-    }
+    } finally { lockRef.current = false; setSubmitting(false); }
   };
 
   return {
-    records, movementDate, setMovementDate, boardId, setBoardId, clientId, setClientId,
-    outType, setOutType, qty, setQty, unitPrice, setUnitPrice,
-    invoiceNo, setInvoiceNo, notes, setNotes, submitting, suggestNextInvoice, submitWhole,
+    records, movementDate, setMovementDate, boardId, selectBoard, variantId, setVariantId,
+    unitMode, setUnitMode, clientId, setClientId, outType, setOutType, qty, setQty,
+    unitPrice, setUnitPrice, invoiceNo, setInvoiceNo, notes, setNotes, submitting,
+    suggestNextInvoice, submitWhole,
   };
 }

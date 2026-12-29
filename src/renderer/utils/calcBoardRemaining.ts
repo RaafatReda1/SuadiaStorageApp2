@@ -86,15 +86,21 @@ export function calcFitCount(
         Math.floor(board.lengthCm / reqLengthCm) * Math.floor(board.widthCm / reqWidthCm),
         Math.floor(board.lengthCm / reqWidthCm) * Math.floor(board.widthCm / reqLengthCm),
       );
-  const fromWhole = board.wholeQty * Math.max(0, perWhole);
+  let fromWhole = board.wholeQty * Math.max(0, perWhole);
   let fromRemnants = 0;
-  for (const p of board.partialPieces) {
-    if (mode === '1d') {
-      fromRemnants += Math.floor(p.remainingLengthCm / reqLengthCm);
-    } else {
-      const a = Math.floor(p.remainingLengthCm / reqLengthCm) * Math.floor(p.remainingWidthCm / reqWidthCm);
-      const b = Math.floor(p.remainingLengthCm / reqWidthCm) * Math.floor(p.remainingWidthCm / reqLengthCm);
-      fromRemnants += Math.max(0, a, b);
+  const vars = board.variants ?? [];
+  if (mode === '1d' && vars.length > 0) {
+    fromWhole = vars.reduce((s, v) => s + Math.floor((v.wholeBoardsEquiv * board.lengthCm) / reqLengthCm), 0);
+    fromRemnants = vars.reduce((s, v) => s + Math.floor((v.remainderMeters * 100) / reqLengthCm), 0);
+  } else {
+    for (const p of board.partialPieces) {
+      if (mode === '1d') {
+        fromRemnants += Math.floor(p.remainingLengthCm / reqLengthCm);
+      } else {
+        const a = Math.floor(p.remainingLengthCm / reqLengthCm) * Math.floor(p.remainingWidthCm / reqWidthCm);
+        const b = Math.floor(p.remainingLengthCm / reqWidthCm) * Math.floor(p.remainingWidthCm / reqLengthCm);
+        fromRemnants += Math.max(0, a, b);
+      }
     }
   }
   const totalFits = fromWhole + fromRemnants;

@@ -25,7 +25,8 @@ export function rankBoardMatches(
   for (const board of boards) {
     const sku = normalizeArabic(board.skuCode);
     const name = normalizeArabic(board.name);
-    const meta = `${board.name} ${board.skuCode} ${board.categoryName} ${board.color?.primaryName ?? ''} ${board.materialType === 'wood' ? 'خشب بلوط جوز' : 'رخام كوارتز'}`;
+    const varNames = (board.variants ?? []).map((v) => v.variantName).join(' ');
+    const meta = `${board.name} ${board.skuCode} ${board.categoryName} ${board.color?.primaryName ?? ''} ${varNames} ${board.materialType === 'wood' ? 'خشب بلوط جوز' : 'رخام كوارتز'}`;
     let score = 0;
     let reasonAr = '';
 

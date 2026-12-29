@@ -27,7 +27,7 @@ export function StockOutEditFields({ ed, boards, clients }: StockOutEditFieldsPr
       <Select label="نوع الصرف" value={ed.outType} onChange={(e) => ed.setOutType(e.target.value as OutType)}>
         <option value="sale">بيع لعميل</option><option value="workshop">صرف للورشة</option>
       </Select>
-      <Input label="رقم الفاتورة / الأمر" value={ed.invNo} onChange={(e) => ed.setInvNo(e.target.value)} />
+      <Input label="رقم الفاتورة / الأمر *" value={ed.invNo} onChange={(e) => ed.setInvNo(e.target.value)} required />
       {isPart ? (
         <>
           <Select label="وضع القص" value={ed.cutMode} onChange={(e) => ed.setCutMode(e.target.value as CutMode)}><option value="1d">قص طولي 1D</option><option value="2d">قص مساحة 2D</option></Select>

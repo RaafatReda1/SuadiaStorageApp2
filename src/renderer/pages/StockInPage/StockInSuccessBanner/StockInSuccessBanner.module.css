@@ -1,0 +1,13 @@
+.banner {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  padding: 12px 14px; border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--status-ok-bg) 80%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--status-ok-text) 38%, transparent);
+}
+.info { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--status-ok-bg); color: var(--status-ok-text); flex-shrink: 0; }
+.info div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.info strong { font-size: var(--text-sm); color: var(--text-primary); }
+.info span { font-size: 0.74rem; color: var(--text-secondary); }
+.acts { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.cls { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-muted); display: grid; place-items: center; cursor: pointer; }

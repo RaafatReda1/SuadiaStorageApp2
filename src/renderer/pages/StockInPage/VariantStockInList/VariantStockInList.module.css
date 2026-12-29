@@ -1,0 +1,28 @@
+.box { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: var(--radius-sm); border: 1px dashed var(--border-strong); background: var(--bg-surface-alt); }
+.top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.titleBlock { display: flex; flex-direction: column; gap: 1px; font-size: 0.72rem; color: var(--text-secondary); }
+.titleBlock strong:first-child { font-size: var(--text-sm); color: var(--text-primary); }
+.limeTxt { color: var(--sdn-lime-text); }
+.tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+.seg button { border: none; background: transparent; padding: 4px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; color: var(--text-secondary); cursor: pointer; }
+.seg .act { background: var(--sdn-lime); color: var(--text-on-lime); }
+.patSel { height: 28px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--text-primary); font-size: 0.7rem; }
+
+.exChips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.69rem; color: var(--text-muted); }
+.exBtn { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--text-primary); font-size: 0.69rem; font-weight: 700; cursor: pointer; }
+.exBtn i { width: 9px; height: 9px; border-radius: 50%; }
+.exBtn small { color: var(--sdn-lime-text); font-weight: 700; }
+
+.rows { display: flex; flex-direction: column; gap: 7px; }
+.row { display: grid; grid-template-columns: 36px 1.2fr auto 1fr auto; gap: 8px; align-items: center; padding: 7px 9px; border-radius: 8px; background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+.cPick { width: 34px; height: 32px; border: 1px solid var(--border-strong); border-radius: 6px; padding: 2px; cursor: pointer; background: transparent; }
+.inp { height: 34px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border-strong); background: var(--bg-surface-alt); color: var(--text-primary); font-size: 0.76rem; }
+.presets { display: flex; align-items: center; gap: 4px; }
+.dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(128, 128, 128, 0.45); cursor: pointer; }
+.amtWrap { display: flex; align-items: center; gap: 6px; }
+.amtInp { width: 76px; height: 34px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--border-strong); background: var(--bg-surface-alt); color: var(--text-primary); font-size: 0.78rem; font-weight: 700; text-align: center; }
+.unitLbl { font-size: 0.7rem; color: var(--sdn-lime-text); font-weight: 700; white-space: nowrap; }
+.delBtn { width: 30px; height: 30px; border-radius: 7px; border: 1px solid var(--border-subtle); background: transparent; color: var(--status-err-text); display: grid; place-items: center; cursor: pointer; }
+.addBtn { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; border: 1px dashed var(--sdn-lime); background: var(--sdn-lime-soft); color: var(--sdn-lime-text); font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+@media (max-width: 780px) { .row { grid-template-columns: 36px 1fr; } }

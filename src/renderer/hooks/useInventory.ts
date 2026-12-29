@@ -26,7 +26,13 @@ export function useInventory(enabled: boolean, reloadKey: number) {
         window.sdnApi.inventory.listSuppliers(),
         window.sdnApi.inventory.listClients(),
       ]);
-      setBoards(b);
+      setBoards(
+        b.map((item) => ({
+          ...item,
+          variants: Array.isArray(item.variants) ? item.variants : [],
+          partialPieces: Array.isArray(item.partialPieces) ? item.partialPieces : [],
+        })),
+      );
       setCategories(cat);
       setColors(col);
       setSuppliers(sup);

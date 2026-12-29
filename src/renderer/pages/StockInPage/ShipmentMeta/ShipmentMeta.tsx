@@ -24,12 +24,12 @@ export function ShipmentMeta(p: ShipmentMetaProps) {
         />
         <Input label="تاريخ التوريد" type="date" value={p.movementDate} onChange={(e) => p.setMovementDate(e.target.value)} />
         <div className={styles.sug}>
-          <Input label="رقم الفاتورة" value={p.invoiceNumber} onChange={(e) => p.setInvoiceNumber(e.target.value)} placeholder="PUR-1090" />
-          <button type="button" className={styles.sugBtn} onClick={p.onSuggestInvoice} title="اقتراح رقم فاتورة"><Sparkles size={15} /></button>
+          <Input label="رقم الفاتورة *" value={p.invoiceNumber} onChange={(e) => p.setInvoiceNumber(e.target.value)} placeholder="PUR-1090" required />
+          <button type="button" className={styles.sugBtn} onClick={p.onSuggestInvoice} title="توليد رقم فاتورة عشوائي"><Sparkles size={15} /></button>
         </div>
         <div className={styles.sug}>
-          <Input label="رقم التشغيلة" value={p.batchNumber} onChange={(e) => p.setBatchNumber(e.target.value)} placeholder="B-2612-01" />
-          <button type="button" className={styles.sugBtn} onClick={p.onSuggestBatch} title="اقتراح رقم تشغيلة"><Sparkles size={15} /></button>
+          <Input label="رقم التشغيلة *" value={p.batchNumber} onChange={(e) => p.setBatchNumber(e.target.value)} placeholder="B-2612-01" required />
+          <button type="button" className={styles.sugBtn} onClick={p.onSuggestBatch} title="توليد رقم تشغيلة عشوائي"><Sparkles size={15} /></button>
         </div>
       </div>
       <Input label="ملاحظات الشحنة" value={p.notes} onChange={(e) => p.setNotes(e.target.value)} />

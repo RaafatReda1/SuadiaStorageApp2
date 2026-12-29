@@ -25,7 +25,7 @@ export function CutSplitCards({ cutMode, cutL, cutW, wholeQty, remainders, markS
             </button>
           </div>
           <strong className={styles.val}>{remainders.length > 0 ? remainders.map((r) => `${r.lengthCm}×${r.widthCm}`).join(' | ') : 'لا يوجد متبقي'}</strong>
-          <span className={styles.sub}>{markScrap ? 'سيُخصم كهالك غير مستخدم' : 'سيُحفظ بحالة is_partial'}</span>
+          <span className={styles.sub}>{markScrap ? 'سيُخصم كهالك غير مستخدم' : 'سيُحفظ كباقي متاح للاستخدام'}</span>
         </div>
       )}
     </div>

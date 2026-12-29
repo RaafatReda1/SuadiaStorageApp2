@@ -26,7 +26,7 @@ export function StockOutHeroHeader({ records, onOpenExplorer }: StockOutHeroHead
           <p className={styles.sub}>صرف سريع للألواح الكاملة مع معاينة حية للمخزون والربح، أو افتح استوديو القص لتقطيع 1D/2D.</p>
         </div>
         <div data-tour="stockout-cut-banner" className={styles.cutCta}>
-          <div className={styles.cutText}><strong>تريد قص جزء من لوح (1D أو 2D)؟</strong><span>معاينة حية وحفظ البواقي بحالة is_partial</span></div>
+          <div className={styles.cutText}><strong>تريد قص جزء من لوح مرئياً؟</strong><span>معاينة حية للقص وحفظ الأمتار أو القطع المتبقية في المخزون</span></div>
           <Button size="sm" onClick={onOpenExplorer}><Scissors size={15} /><span>فتح استوديو القص المرئي</span></Button>
         </div>
       </div>

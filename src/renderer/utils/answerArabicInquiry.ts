@@ -96,33 +96,52 @@ export function answerArabicInquiry(
     };
   }
 
-  // 4b. Remaining length (1D) or surface (2D) calculator query
-  if (/متبق|طول|مساح|متر|باقي/.test(q) && !/بواقي/.test(q)) {
+  // 4b. Remaining length (1D) or surface (2D) calculator query + variant lookup
+  if (/متبق|طول|مساح|متر|باقي|لون|الوان/.test(q) && !/بواقي/.test(q)) {
     const cleaned = q
-      .replace(/كم|ما هو|ما هي|الطول|المساحه|المتبقي|متبقي|الباقي|باقي|من|لوح|متر|امتار|مربع|طولي|في|عن|اجمالي|كل|الصنف|؟|\?/g, ' ')
+      .replace(/كم|ما هو|ما هي|الطول|المساحه|المتبقي|متبقي|الباقي|باقي|من|لوح|متر|امتار|مربع|طولي|في|عن|اجمالي|كل|الصنف|لون|الوان|متوفر|؟|\?/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
     const target = cleaned
-      ? boards.filter((b) => fuzzyMatchArabic(cleaned, `${b.skuCode} ${b.name} ${b.categoryName} ${b.color?.primaryName ?? ''}`))
+      ? boards.filter((b) =>
+          fuzzyMatchArabic(
+            cleaned,
+            `${b.skuCode} ${b.name} ${b.categoryName} ${b.color?.primaryName ?? ''} ${(b.variants ?? []).map((v) => v.variantName).join(' ')}`,
+          ),
+        )
       : boards;
     if (target.length > 0) {
       const totalM = Number(target.reduce((s, b) => s + b.totalAvailableMeters1d, 0).toFixed(2));
-      const totalSqm = Number(target.reduce((s, b) => s + b.totalAvailableSqm, 0).toFixed(2));
       const totalWhole = target.reduce((s, b) => s + b.wholeQty, 0);
-      const totalPart = target.reduce((s, b) => s + b.partialCount, 0);
       const single = target.length === 1 ? target[0] : null;
+      const singleVars = single?.variants ?? [];
+      const variantMatches = cleaned
+        ? target.flatMap((b) =>
+            (b.variants ?? [])
+              .filter((v) => fuzzyMatchArabic(cleaned, v.variantName))
+              .map((v) => ({ label: `${b.name} — ${v.variantName}`, value: `${v.totalMeters} م` })),
+          )
+        : [];
+      const varDetail = single && singleVars.length > 0
+        ? `تفصيل الألوان: ${singleVars.map((v) => `${v.variantName} (${v.totalMeters} م)`).join(' • ')}.`
+        : variantMatches.length > 0
+          ? `المتوفر من اللون المطابق: ${variantMatches.map((x) => `${x.label}: ${x.value}`).join(' • ')}.`
+          : `إجمالي الألواح المكافئة: ${totalWhole} لوح عبر ${target.length} صنف.`;
+      const varHighlights = single && singleVars.length > 0
+        ? singleVars.slice(0, 4).map((v) => ({ label: v.variantName, value: `${v.totalMeters} م` }))
+        : variantMatches.length > 0
+          ? variantMatches.slice(0, 4)
+          : [
+              { label: 'إجمالي الطول المتبقي', value: `${totalM} م` },
+              { label: 'الألواح المكافئة', value: String(totalWhole) },
+            ];
       return {
         kind: 'boards',
         headlineAr: single
-          ? `المتبقي من «${single.name}»: ${totalM} م طولي • ${totalSqm} م²`
-          : `إجمالي المتبقي عبر ${target.length} صنف: ${totalM} م طولي • ${totalSqm} م²`,
-        detailAr: `موزع على ${totalWhole} لوح كامل و ${totalPart} باقي مقصوص. اضغط على اللوح لفتح التفاصيل أو استوديو القص.`,
-        highlights: [
-          { label: 'الطول المتبقي (1D)', value: `${totalM} م` },
-          { label: 'المساحة المتبقية (2D)', value: `${totalSqm} م²` },
-          { label: 'ألواح كاملة', value: String(totalWhole) },
-          { label: 'بواقي مقصوصة', value: String(totalPart) },
-        ],
+          ? `المتبقي من «${single.name}»: ${totalM} م طولي`
+          : `إجمالي المتبقي عبر ${target.length} صنف: ${totalM} م طولي`,
+        detailAr: varDetail,
+        highlights: varHighlights,
         matchedBoards: target.slice(0, 4),
         filter: single ? { text: single.skuCode } : cleaned ? { text: cleaned } : {},
       };
@@ -141,7 +160,8 @@ export function answerArabicInquiry(
     if (filter.stockKind === 'whole' && !hasWhole) return false;
     if (minL > 0 && !hasWhole && !hasPartial) return false;
     if (filter.text) {
-      const hay = `${b.skuCode} ${b.name} ${b.categoryName} ${b.supplierName} ${b.color?.primaryName ?? ''} ${b.materialType === 'wood' ? 'خشب بلوط' : 'رخام كوارتز'}`;
+      const varNames = (b.variants ?? []).map((v) => v.variantName).join(' ');
+      const hay = `${b.skuCode} ${b.name} ${b.categoryName} ${b.supplierName} ${b.color?.primaryName ?? ''} ${varNames} ${b.materialType === 'wood' ? 'خشب بلوط' : 'رخام كوارتز'}`;
       if (!fuzzyMatchArabic(filter.text, hay)) return false;
     }
     return true;

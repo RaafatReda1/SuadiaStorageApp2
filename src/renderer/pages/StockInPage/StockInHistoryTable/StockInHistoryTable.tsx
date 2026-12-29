@@ -29,9 +29,9 @@ export function StockInHistoryTable({ records, boards, onInspectOp }: { records:
               return <tr key={r.id} style={{ cursor: 'pointer' }} onClick={() => onInspectOp?.({ kind: 'in', record: r })} title="اضغط لمعاينة أو تعديل العملية">
                 <td><Badge tone="lime">{r.movementCode}</Badge></td>
                 <td>{formatDate(r.movementDate)}</td>
-                <td><div className={styles.item}><span className={styles.dot} style={{ background: col?.baseHex ?? '#ccc' }} /><strong>{r.boardName}</strong></div></td>
+                <td><div className={styles.item}><span className={styles.dot} style={{ background: col?.baseHex ?? '#ccc' }} /><strong>{r.boardName}</strong>{r.variantName && <small className={styles.muted}>({r.variantName})</small>}</div></td>
                 <td>{r.supplierName}</td>
-                <td className="num"><strong>+{r.qty}</strong></td>
+                <td className="num"><strong>+{r.qty}</strong>{r.metersQty ? <small className={styles.muted}> ({r.metersQty} م)</small> : null}</td>
                 <td className="num">{formatCompactCurrency(r.cost)}</td>
                 <td><span className={styles.muted}>{r.pricePerMeter1d ? `${r.pricePerMeter1d}` : '—'} / {r.pricePerSqm2d ? `${r.pricePerSqm2d}` : '—'}</span></td>
                 <td className="num"><strong className={styles.total}>{formatCompactCurrency(r.totalCost)}</strong></td>

@@ -4,6 +4,7 @@ import { desc, eq } from 'drizzle-orm';
 import { getLiveDb, getReadDb, getWriteDb, getWriteSqlite } from '../db/connection';
 import {
   boardPieces,
+  boardVariants,
   boards,
   categories,
   clients,
@@ -14,8 +15,15 @@ import {
   suppliers,
 } from '../db/schema';
 import { writeAuditLog } from '../db/helpers';
+import {
+  adjustVariantMeters,
+  ensureDefaultVariant,
+  findOrCreateVariant,
+  syncBoardWholeFromVariants,
+} from './boardVariantHelpers';
 import type {
   BoardPiece,
+  BoardVariantStock,
   BoardWithStock,
   Category,
   Client,
@@ -45,11 +53,31 @@ import type {
 } from '../../shared/types/movements';
 import type { InquiryFilter, InquiryResult } from '../../shared/types/reports';
 
-function computeStatus(wholeQty: number, partialCount: number, reorder: number): StockStatus {
-  const total = wholeQty + partialCount;
-  if (total <= 0) return 'نفذ';
+function computeStatus(wholeQty: number, partialCount: number, totalMeters: number, reorder: number): StockStatus {
+  if (wholeQty + partialCount <= 0 && totalMeters <= 0.01) return 'نفذ';
   if (wholeQty <= reorder) return 'منخفض - اطلب';
   return 'متوفر';
+}
+
+function mapVariant(
+  row: typeof boardVariants.$inferSelect,
+  boardLengthCm: number,
+  colorMap: Map<number, ColorSurface>,
+): BoardVariantStock {
+  const singleM = boardLengthCm / 100;
+  const totalMeters = Number(Math.max(0, row.totalMeters).toFixed(2));
+  const wholeBoardsEquiv = singleM > 0 ? Math.floor((totalMeters + 1e-6) / singleM) : 0;
+  const remainderMeters = singleM > 0 ? Number(Math.max(0, totalMeters - wholeBoardsEquiv * singleM).toFixed(2)) : totalMeters;
+  return {
+    id: row.id,
+    boardId: row.boardId,
+    colorId: row.colorId,
+    color: row.colorId ? colorMap.get(row.colorId) ?? null : null,
+    variantName: row.variantName,
+    totalMeters,
+    wholeBoardsEquiv,
+    remainderMeters,
+  };
 }
 
 function parseShapeMeta(raw: string | null): PieceShapeMeta | null {
@@ -116,6 +144,7 @@ export function listBoards(): BoardWithStock[] {
   const allCats = db.select().from(categories).all();
   const allColors = db.select().from(colors).all();
   const allSups = db.select().from(suppliers).all();
+  const allVariants = db.select().from(boardVariants).all();
   const allPieces = db.select().from(boardPieces).all();
   const allIn = db.select().from(stockIn).all();
   const allOut = db.select().from(stockOut).all();
@@ -128,49 +157,59 @@ export function listBoards(): BoardWithStock[] {
     const partialPieces = allPieces
       .filter((p) => p.boardId === b.id && p.status === 'partial')
       .map(mapPiece);
+    const variants = allVariants
+      .filter((v) => v.boardId === b.id)
+      .map((v) => mapVariant(v, b.lengthCm, colorMap));
     const totalIn = allIn
       .filter((r) => r.boardId === b.id)
       .reduce((acc, r) => acc + r.qty, 0);
     const totalOut = allOut
       .filter((r) => r.boardId === b.id)
       .reduce((acc, r) => acc + r.qty, 0);
+    const singleLengthM = b.lengthCm / 100;
     const wholeAreaSqm = (b.lengthCm * b.widthCm) / 10000;
     const partialAreaSqm = partialPieces.reduce(
       (acc, p) => acc + (p.remainingLengthCm * p.remainingWidthCm) / 10000,
       0,
     );
-    const totalAvailableSqm = Number(
-      (b.wholeQty * wholeAreaSqm + partialAreaSqm).toFixed(2),
-    );
     const partialMeters = partialPieces.reduce(
       (acc, p) => acc + p.remainingLengthCm / 100,
       0,
     );
-    const totalAvailableMeters1d = Number(
-      (b.wholeQty * (b.lengthCm / 100) + partialMeters).toFixed(2),
-    );
-    const partialValue =
-      wholeAreaSqm > 0
-        ? (partialAreaSqm / wholeAreaSqm) * b.defaultCost
-        : 0;
-    const inventoryValue = Number(
-      (b.wholeQty * b.defaultCost + partialValue).toFixed(2),
-    );
+    const variantMetersSum = variants.reduce((acc, v) => acc + v.totalMeters, 0);
+    const wholeQtyComputed =
+      variants.length > 0
+        ? variants.reduce((acc, v) => acc + v.wholeBoardsEquiv, 0)
+        : b.wholeQty;
+    const totalAvailableMeters1d =
+      variants.length > 0
+        ? Number(variantMetersSum.toFixed(2))
+        : Number((b.wholeQty * singleLengthM + partialMeters).toFixed(2));
+    const totalAvailableSqm =
+      variants.length > 0
+        ? Number(((variantMetersSum * b.widthCm) / 100 + partialAreaSqm).toFixed(2))
+        : Number((b.wholeQty * wholeAreaSqm + partialAreaSqm).toFixed(2));
+    const inventoryValue =
+      singleLengthM > 0
+        ? Number(((totalAvailableMeters1d / singleLengthM) * b.defaultCost).toFixed(2))
+        : Number((wholeQtyComputed * b.defaultCost).toFixed(2));
     return {
       ...b,
+      wholeQty: wholeQtyComputed,
       materialType: b.materialType as MaterialType,
       categoryName: b.categoryId ? catMap.get(b.categoryId) ?? 'غير مصنف' : 'غير مصنف',
-      color: b.colorId ? colorMap.get(b.colorId) ?? null : null,
+      color: b.colorId ? colorMap.get(b.colorId) ?? null : variants[0]?.color ?? null,
       supplierName: b.primarySupplierId
         ? supMap.get(b.primarySupplierId) ?? 'غير محدد'
         : 'غير محدد',
+      variants,
       partialPieces,
       partialCount: partialPieces.length,
       totalAvailableSqm,
       totalAvailableMeters1d,
       totalIn,
       totalOut,
-      status: computeStatus(b.wholeQty, partialPieces.length, b.reorderLevel),
+      status: computeStatus(wholeQtyComputed, partialPieces.length, totalAvailableMeters1d, b.reorderLevel),
       inventoryValue,
     };
   });
@@ -206,6 +245,7 @@ export function queryInventory(filter: InquiryFilter): InquiryResult {
         b.supplierName,
         b.color?.primaryName ?? '',
         b.color?.patternType ?? '',
+        ...b.variants.map((v) => v.variantName),
         b.materialType === 'marble' ? 'رخام' : 'خشب',
       ]
         .join(' ')
@@ -217,7 +257,8 @@ export function queryInventory(filter: InquiryFilter): InquiryResult {
     const minL = filter.minLengthCm ?? 0;
     const minW = filter.minWidthCm ?? 0;
     const hasQualifyingWhole =
-      b.wholeQty > 0 && b.lengthCm >= minL && b.widthCm >= minW;
+      (b.wholeQty > 0 && b.lengthCm >= minL && b.widthCm >= minW) ||
+      b.variants.some((v) => v.totalMeters * 100 >= minL && b.widthCm >= minW);
     const hasQualifyingPartial = b.partialPieces.some(
       (p) => p.remainingLengthCm >= minL && p.remainingWidthCm >= minW,
     );
@@ -454,6 +495,8 @@ export function createBoard(
     summaryAr: `إضافة صنف جديد: ${inserted.name} (${inserted.skuCode})`,
   });
 
+  ensureDefaultVariant(db, inserted.id);
+
   const found = listBoards().find((b) => b.id === inserted.id);
   if (!found) throw new Error('تعذر تحميل الصنف بعد إنشائه');
   return found;
@@ -482,6 +525,9 @@ export function updateBoard(
   if (payload.reorderLevel !== undefined) updates.reorderLevel = payload.reorderLevel;
 
   db.update(boards).set(updates).where(eq(boards.id, id)).run();
+  if (payload.lengthCm !== undefined) {
+    syncBoardWholeFromVariants(db, id);
+  }
   writeAuditLog({
     staffId,
     action: 'board_update',
@@ -513,15 +559,18 @@ export function listStockIn(): StockInRecord[] {
   const db = getReadDb();
   const rows = db.select().from(stockIn).orderBy(desc(stockIn.movementDate), desc(stockIn.id)).all();
   const boardMap = new Map(db.select().from(boards).all().map((b) => [b.id, b]));
+  const varMap = new Map(db.select().from(boardVariants).all().map((v) => [v.id, v]));
   const supMap = new Map(db.select().from(suppliers).all().map((s) => [s.id, s.name]));
   const staffMap = new Map(getLiveDb().select().from(staff).all().map((u) => [u.id, u.fullName]));
 
   return rows.map((r) => {
     const b = boardMap.get(r.boardId);
+    const v = r.variantId ? varMap.get(r.variantId) : undefined;
     return {
       ...r,
       boardName: b?.name ?? 'صنف محذوف',
       boardSku: b?.skuCode ?? '',
+      variantName: v?.variantName ?? null,
       supplierName: r.supplierId ? supMap.get(r.supplierId) ?? 'غير محدد' : 'غير محدد',
       createdByName: r.createdBy ? staffMap.get(r.createdBy) ?? 'النظام' : 'النظام',
     };
@@ -536,8 +585,22 @@ export function recordStockIn(
   const db = getWriteDb();
   const sqlite = getWriteSqlite();
 
-  if (payload.qty <= 0) {
+  const entries = payload.variants && payload.variants.length > 0
+    ? payload.variants
+    : [{
+        variantId: payload.variantId ?? null,
+        variantName: payload.variantName,
+        colorId: payload.newBoard?.colorId ?? null,
+        newColor: payload.newColor,
+        qty: payload.qty,
+        metersQty: payload.metersQty,
+      }];
+
+  if (entries.every((e) => (e.qty ?? 0) <= 0 && (e.metersQty ?? 0) <= 0)) {
     throw new Error('يجب أن تكون الكمية الواردة أكبر من صفر');
+  }
+  if (!payload.invoiceNumber?.trim() || !payload.batchNumber?.trim()) {
+    throw new Error('رقم الفاتورة ورقم التشغيلة مطلوبان لإتمام حركة الوارد');
   }
 
   let createdRecordId = 0;
@@ -547,8 +610,9 @@ export function recordStockIn(
 
     if (!targetBoardId && payload.newBoard) {
       let colorId = payload.newBoard.colorId;
-      if (!colorId && payload.newColor) {
-        const createdColor = createColor(payload.newColor, swatchesDir);
+      const firstColor = entries[0]?.newColor ?? payload.newColor;
+      if (!colorId && firstColor) {
+        const createdColor = createColor(firstColor, swatchesDir);
         colorId = createdColor.id;
       }
       const createdBoard = db
@@ -582,37 +646,80 @@ export function recordStockIn(
 
     const boardRow = db.select().from(boards).where(eq(boards.id, targetBoardId)).get();
     if (!boardRow) throw new Error('الصنف المختار غير موجود');
+    const singleM = boardRow.lengthCm / 100;
 
-    const moveCode = generateMovementCode('IN', 'in');
-    const inserted = db
-      .insert(stockIn)
-      .values({
-        movementCode: moveCode,
-        movementDate: payload.movementDate,
-        invoiceNumber: payload.invoiceNumber?.trim() || null,
+    for (const entry of entries) {
+      const metersAdded = entry.metersQty && entry.metersQty > 0
+        ? Number(entry.metersQty.toFixed(2))
+        : Number(((entry.qty ?? 0) * singleM).toFixed(2));
+      if (metersAdded <= 0) continue;
+
+      const qtyBoards = entry.qty && entry.qty > 0
+        ? Math.round(entry.qty)
+        : Math.max(1, Math.round(metersAdded / (singleM || 1)));
+
+      const variant = findOrCreateVariant(db, {
         boardId: targetBoardId,
-        supplierId: payload.supplierId,
-        qty: Math.round(payload.qty),
-        cost: payload.cost,
-        sellingPrice: payload.sellingPrice,
-        pricePerMeter1d: payload.pricePerMeter1d ?? null,
-        pricePerSqm2d: payload.pricePerSqm2d ?? null,
-        totalCost: Number((Math.round(payload.qty) * payload.cost).toFixed(2)),
-        batchNumber: payload.batchNumber?.trim() || null,
-        notes: payload.notes?.trim() || null,
-        createdBy: staffId,
-      })
-      .returning()
-      .get();
+        variantId: entry.variantId,
+        variantName: entry.variantName,
+        colorId: entry.colorId ?? (entries[0] === entry ? boardRow.colorId : null),
+        newColor: entry.newColor,
+        createColorFn: createColor,
+        swatchesDir,
+      });
 
+      adjustVariantMeters(db, variant.id, metersAdded);
+
+      const moveCode = generateMovementCode('IN', 'in');
+      const totalCost = entry.metersQty && entry.metersQty > 0 && singleM > 0
+        ? Number(((metersAdded / singleM) * payload.cost).toFixed(2))
+        : Number((qtyBoards * payload.cost).toFixed(2));
+
+      const inserted = db
+        .insert(stockIn)
+        .values({
+          movementCode: moveCode,
+          movementDate: payload.movementDate,
+          invoiceNumber: payload.invoiceNumber?.trim() || null,
+          boardId: targetBoardId,
+          variantId: variant.id,
+          supplierId: payload.supplierId,
+          qty: qtyBoards,
+          metersQty: metersAdded,
+          cost: payload.cost,
+          sellingPrice: payload.sellingPrice,
+          pricePerMeter1d: payload.pricePerMeter1d ?? null,
+          pricePerSqm2d: payload.pricePerSqm2d ?? null,
+          totalCost,
+          batchNumber: payload.batchNumber?.trim() || null,
+          notes: payload.notes?.trim() || null,
+          createdBy: staffId,
+        })
+        .returning()
+        .get();
+
+      if (!createdRecordId) createdRecordId = inserted.id;
+      writeAuditLog({
+        staffId,
+        action: 'stock_in',
+        entityType: 'stock_in',
+        entityId: inserted.id,
+        summaryAr: `توريد ${metersAdded} م (${qtyBoards} لوح) لون «${variant.variantName}» من ${boardRow.name} (${inserted.movementCode})`,
+      });
+    }
+
+    syncBoardWholeFromVariants(db, targetBoardId);
+
+    const effectiveSell = payload.sellingPrice > 0 ? payload.sellingPrice : boardRow.defaultSellingPrice;
+    const derived1d = effectiveSell > 0 && singleM > 0 ? Number((effectiveSell / singleM).toFixed(2)) : null;
     const boardUpdates: Partial<typeof boards.$inferInsert> = {
-      wholeQty: boardRow.wholeQty + Math.round(payload.qty),
       defaultCost: payload.cost > 0 ? payload.cost : boardRow.defaultCost,
-      defaultSellingPrice:
-        payload.sellingPrice > 0 ? payload.sellingPrice : boardRow.defaultSellingPrice,
+      defaultSellingPrice: effectiveSell,
     };
     if (payload.pricePerMeter1d !== undefined && payload.pricePerMeter1d !== null) {
       boardUpdates.pricePerMeter1d = payload.pricePerMeter1d;
+    } else if (boardRow.pricePerMeter1d === null && derived1d !== null) {
+      boardUpdates.pricePerMeter1d = derived1d;
     }
     if (payload.pricePerSqm2d !== undefined && payload.pricePerSqm2d !== null) {
       boardUpdates.pricePerSqm2d = payload.pricePerSqm2d;
@@ -622,15 +729,6 @@ export function recordStockIn(
     }
 
     db.update(boards).set(boardUpdates).where(eq(boards.id, targetBoardId)).run();
-    createdRecordId = inserted.id;
-
-    writeAuditLog({
-      staffId,
-      action: 'stock_in',
-      entityType: 'stock_in',
-      entityId: inserted.id,
-      summaryAr: `توريد ${inserted.qty} لوح من ${boardRow.name} (${inserted.movementCode})`,
-    });
   })();
 
   const found = listStockIn().find((r) => r.id === createdRecordId);
@@ -642,15 +740,18 @@ export function listStockOut(): StockOutRecord[] {
   const db = getReadDb();
   const rows = db.select().from(stockOut).orderBy(desc(stockOut.movementDate), desc(stockOut.id)).all();
   const boardMap = new Map(db.select().from(boards).all().map((b) => [b.id, b]));
+  const varMap = new Map(db.select().from(boardVariants).all().map((v) => [v.id, v]));
   const cliMap = new Map(db.select().from(clients).all().map((c) => [c.id, c.name]));
   const staffMap = new Map(getLiveDb().select().from(staff).all().map((u) => [u.id, u.fullName]));
 
   return rows.map((r) => {
     const b = boardMap.get(r.boardId);
+    const v = r.variantId ? varMap.get(r.variantId) : undefined;
     return {
       ...r,
       boardName: b?.name ?? 'صنف محذوف',
       boardSku: b?.skuCode ?? '',
+      variantName: v?.variantName ?? null,
       clientName: r.clientId ? cliMap.get(r.clientId) ?? 'عميل' : 'عميل',
       outType: r.outType as OutType,
       isPartial: r.isPartial === 1,
@@ -669,20 +770,143 @@ export function recordStockOut(
   const sqlite = getWriteSqlite();
   const createdIds: number[] = [];
 
+  if (!payload.invoiceOrWoNumber?.trim()) {
+    throw new Error('رقم الفاتورة أو أمر العمل مطلوب لإتمام حركة المنصرف');
+  }
+
   sqlite.transaction(() => {
     const boardRow = db.select().from(boards).where(eq(boards.id, payload.boardId)).get();
     if (!boardRow) throw new Error('الصنف المختار غير موجود');
 
     let currentWholeQty = boardRow.wholeQty;
+    const singleM = boardRow.lengthCm / 100;
+
+    // 0. Direct meter-pool deduction (e.g., 4m from Blue variant)
+    if (payload.cutMode === 'meters') {
+      const meters = Number(
+        payload.metersToDeduct ?? (payload.cutLengthCm ? payload.cutLengthCm / 100 : 0),
+      );
+      if (!Number.isFinite(meters) || meters <= 0) {
+        throw new Error('يرجى إدخال الطول المطلوب بالمتر');
+      }
+      const boardVars = db
+        .select()
+        .from(boardVariants)
+        .where(eq(boardVariants.boardId, boardRow.id))
+        .all();
+      const chosenVariant = payload.variantId
+        ? boardVars.find((v) => v.id === payload.variantId)
+        : boardVars.find((v) => v.totalMeters + 0.001 >= meters) ?? boardVars[0];
+      const targetVar = chosenVariant ?? ensureDefaultVariant(db, boardRow.id);
+
+      adjustVariantMeters(db, targetVar.id, -meters);
+      currentWholeQty = syncBoardWholeFromVariants(db, boardRow.id);
+
+      let totalPrice = 0;
+      let pricingSource: PricingSource = 'manual';
+      if (payload.manualPiecePrice !== undefined && payload.manualPiecePrice >= 0) {
+        totalPrice = Number(payload.manualPiecePrice.toFixed(2));
+        pricingSource = 'manual';
+      } else if (payload.wholeUnitPrice !== undefined && payload.wholeUnitPrice >= 0) {
+        totalPrice = Number((meters * payload.wholeUnitPrice).toFixed(2));
+        pricingSource = 'manual';
+      } else if (boardRow.pricePerMeter1d !== null) {
+        totalPrice = Number((meters * boardRow.pricePerMeter1d).toFixed(2));
+        pricingSource = 'meter_1d';
+      } else if (boardRow.defaultSellingPrice > 0 && singleM > 0) {
+        totalPrice = Number(((meters / singleM) * boardRow.defaultSellingPrice).toFixed(2));
+        pricingSource = 'meter_1d';
+      } else {
+        throw new Error('سعر المتر الطولي غير محدد لهذا الصنف؛ يرجى إدخال السعر يدوياً.');
+      }
+
+      const qtyEquiv = singleM > 0 ? Number((meters / singleM).toFixed(3)) : meters;
+      const moveCode = generateMovementCode('OUT', 'out');
+      const inserted = db
+        .insert(stockOut)
+        .values({
+          movementCode: moveCode,
+          movementDate: payload.movementDate,
+          invoiceOrWoNumber: payload.invoiceOrWoNumber?.trim() || null,
+          boardId: boardRow.id,
+          variantId: targetVar.id,
+          clientId: payload.clientId,
+          outType: payload.outType,
+          isPartial: 1,
+          cutMode: 'meters',
+          cutLengthCm: Number((meters * 100).toFixed(2)),
+          cutWidthCm: null,
+          qty: qtyEquiv,
+          metersQty: Number(meters.toFixed(2)),
+          unitPrice: meters > 0 ? Number((totalPrice / meters).toFixed(2)) : totalPrice,
+          totalPrice,
+          pricingSource,
+          notes: payload.notes?.trim() || null,
+          createdBy: staffId,
+        })
+        .returning()
+        .get();
+      createdIds.push(inserted.id);
+      writeAuditLog({
+        staffId,
+        action: 'stock_out_meters',
+        entityType: 'stock_out',
+        entityId: inserted.id,
+        summaryAr: `صرف ${meters} م من لون «${targetVar.variantName}» (${boardRow.name} - ${moveCode})`,
+      });
+    }
 
     // 1. Whole boards deduction if requested
-    if (payload.wholeQtyToSell > 0) {
+    if (payload.cutMode !== 'meters' && payload.wholeQtyToSell > 0) {
       const qtyWhole = Math.round(payload.wholeQtyToSell);
-      if (qtyWhole > currentWholeQty) {
-        throw new Error(
-          `الكمية المطلوبة (${qtyWhole}) أكبر من الألواح الكاملة المتوفرة (${currentWholeQty})`,
-        );
+      const metersNeeded = Number((qtyWhole * singleM).toFixed(2));
+      const boardVars = db
+        .select()
+        .from(boardVariants)
+        .where(eq(boardVariants.boardId, boardRow.id))
+        .all();
+
+      let usedVariantId: number | null = null;
+      if (boardVars.length > 0) {
+        if (payload.variantId) {
+          const tv = boardVars.find((v) => v.id === payload.variantId);
+          if (!tv) throw new Error('المتغير اللوني المختار غير موجود');
+          adjustVariantMeters(db, tv.id, -metersNeeded);
+          usedVariantId = tv.id;
+        } else {
+          const totalPool = boardVars.reduce((s, v) => s + v.totalMeters, 0);
+          if (totalPool + 0.001 < metersNeeded) {
+            throw new Error(`الكمية المطلوبة (${qtyWhole} لوح = ${metersNeeded} م) أكبر من المتوفر (${totalPool.toFixed(2)} م)`);
+          }
+          const singleFit = boardVars.find((v) => v.totalMeters + 0.001 >= metersNeeded);
+          if (singleFit) {
+            adjustVariantMeters(db, singleFit.id, -metersNeeded);
+            usedVariantId = singleFit.id;
+          } else {
+            let rem = metersNeeded;
+            for (const v of boardVars) {
+              if (rem <= 0.001 || v.totalMeters <= 0) continue;
+              const take = Math.min(rem, v.totalMeters);
+              adjustVariantMeters(db, v.id, -take);
+              rem = Number((rem - take).toFixed(2));
+              if (!usedVariantId) usedVariantId = v.id;
+            }
+          }
+        }
+        currentWholeQty = syncBoardWholeFromVariants(db, boardRow.id);
+      } else {
+        if (qtyWhole > currentWholeQty) {
+          throw new Error(
+            `الكمية المطلوبة (${qtyWhole}) أكبر من الألواح الكاملة المتوفرة (${currentWholeQty})`,
+          );
+        }
+        currentWholeQty -= qtyWhole;
+        db.update(boards)
+          .set({ wholeQty: currentWholeQty })
+          .where(eq(boards.id, boardRow.id))
+          .run();
       }
+
       const unitPrice = payload.wholeUnitPrice ?? boardRow.defaultSellingPrice;
       const moveCode = generateMovementCode('OUT', 'out');
       const inserted = db
@@ -692,11 +916,13 @@ export function recordStockOut(
           movementDate: payload.movementDate,
           invoiceOrWoNumber: payload.invoiceOrWoNumber?.trim() || null,
           boardId: boardRow.id,
+          variantId: usedVariantId,
           clientId: payload.clientId,
           outType: payload.outType,
           isPartial: 0,
           cutMode: 'whole',
           qty: qtyWhole,
+          metersQty: metersNeeded,
           unitPrice,
           totalPrice: Number((qtyWhole * unitPrice).toFixed(2)),
           pricingSource:
@@ -709,11 +935,6 @@ export function recordStockOut(
         })
         .returning()
         .get();
-      currentWholeQty -= qtyWhole;
-      db.update(boards)
-        .set({ wholeQty: currentWholeQty })
-        .where(eq(boards.id, boardRow.id))
-        .run();
       createdIds.push(inserted.id);
       writeAuditLog({
         staffId,
@@ -1065,20 +1286,35 @@ export function updateStockIn(
       throw new Error('الكمية يجب أن تكون أكبر من صفر');
     }
 
+    const oldMeters = existing.metersQty ?? Number(((existing.qty * oldBoard.lengthCm) / 100).toFixed(2));
+    const newMeters = Number(((newQty * newBoard.lengthCm) / 100).toFixed(2));
+
     if (newBoard.id !== oldBoard.id) {
-      if (oldBoard.wholeQty < existing.qty) {
-        throw new Error(`لا يمكن نقل الحركة لأن رصيد (${oldBoard.name}) الحالي (${oldBoard.wholeQty}) أقل من كمية الوارد (${existing.qty})`);
+      if (existing.variantId) {
+        adjustVariantMeters(db, existing.variantId, -oldMeters);
+        syncBoardWholeFromVariants(db, oldBoard.id);
+      } else {
+        if (oldBoard.wholeQty < existing.qty) {
+          throw new Error(`لا يمكن نقل الحركة لأن رصيد (${oldBoard.name}) الحالي (${oldBoard.wholeQty}) أقل من كمية الوارد (${existing.qty})`);
+        }
+        db.update(boards).set({ wholeQty: oldBoard.wholeQty - existing.qty }).where(eq(boards.id, oldBoard.id)).run();
       }
-      db.update(boards).set({ wholeQty: oldBoard.wholeQty - existing.qty }).where(eq(boards.id, oldBoard.id)).run();
-      db.update(boards).set({ wholeQty: newBoard.wholeQty + newQty }).where(eq(boards.id, newBoard.id)).run();
+      const targetVar = ensureDefaultVariant(db, newBoard.id);
+      adjustVariantMeters(db, targetVar.id, newMeters);
+      syncBoardWholeFromVariants(db, newBoard.id);
     } else {
       const deltaQty = newQty - existing.qty;
-      const nextWhole = oldBoard.wholeQty + deltaQty;
-      if (nextWhole < 0) {
-        throw new Error(`لا يمكن تقليل الكمية لأن الرصيد المتوفر حالياً (${oldBoard.wholeQty}) أقل من الفرق المطلوب`);
-      }
-      if (deltaQty !== 0) {
-        db.update(boards).set({ wholeQty: nextWhole }).where(eq(boards.id, oldBoard.id)).run();
+      if (existing.variantId) {
+        adjustVariantMeters(db, existing.variantId, newMeters - oldMeters);
+        syncBoardWholeFromVariants(db, oldBoard.id);
+      } else {
+        const nextWhole = oldBoard.wholeQty + deltaQty;
+        if (nextWhole < 0) {
+          throw new Error(`لا يمكن تقليل الكمية لأن الرصيد المتوفر حالياً (${oldBoard.wholeQty}) أقل من الفرق المطلوب`);
+        }
+        if (deltaQty !== 0) {
+          db.update(boards).set({ wholeQty: nextWhole }).where(eq(boards.id, oldBoard.id)).run();
+        }
       }
     }
 
@@ -1088,20 +1324,25 @@ export function updateStockIn(
       ? Number(Number(payload.totalCost).toFixed(2))
       : Number((newQty * newCost).toFixed(2));
 
+    const nextInvoice = payload.invoiceNumber !== undefined ? payload.invoiceNumber?.trim() : existing.invoiceNumber?.trim();
+    const nextBatch = payload.batchNumber !== undefined ? payload.batchNumber?.trim() : existing.batchNumber?.trim();
+    if (!nextInvoice || !nextBatch) throw new Error('رقم الفاتورة ورقم التشغيلة مطلوبان لحفظ التعديل');
+
     db.update(stockIn)
       .set({
         movementCode: nextCode,
         movementDate: payload.movementDate ?? existing.movementDate,
-        invoiceNumber: payload.invoiceNumber !== undefined ? (payload.invoiceNumber?.trim() || null) : existing.invoiceNumber,
+        invoiceNumber: nextInvoice,
         boardId: newBoard.id,
         supplierId: payload.supplierId !== undefined ? payload.supplierId : existing.supplierId,
         qty: newQty,
+        metersQty: newMeters,
         cost: newCost,
         sellingPrice: newSell,
         pricePerMeter1d: payload.pricePerMeter1d !== undefined ? payload.pricePerMeter1d : existing.pricePerMeter1d,
         pricePerSqm2d: payload.pricePerSqm2d !== undefined ? payload.pricePerSqm2d : existing.pricePerSqm2d,
         totalCost: newTotal,
-        batchNumber: payload.batchNumber !== undefined ? (payload.batchNumber?.trim() || null) : existing.batchNumber,
+        batchNumber: nextBatch,
         notes: payload.notes !== undefined ? (payload.notes?.trim() || null) : existing.notes,
       })
       .where(eq(stockIn.id, existing.id))
@@ -1135,10 +1376,16 @@ export function deleteStockIn(id: number, staffId: number): void {
 
     const boardRow = db.select().from(boards).where(eq(boards.id, existing.boardId)).get();
     if (boardRow) {
-      if (boardRow.wholeQty < existing.qty) {
-        throw new Error(`لا يمكن حذف حركة الوارد لأن الرصيد المتاح حالياً (${boardRow.wholeQty}) أقل من كمية الشحنة (${existing.qty})`);
+      if (existing.variantId) {
+        const revMeters = existing.metersQty ?? Number(((existing.qty * boardRow.lengthCm) / 100).toFixed(2));
+        adjustVariantMeters(db, existing.variantId, -revMeters);
+        syncBoardWholeFromVariants(db, boardRow.id);
+      } else {
+        if (boardRow.wholeQty < existing.qty) {
+          throw new Error(`لا يمكن حذف حركة الوارد لأن الرصيد المتاح حالياً (${boardRow.wholeQty}) أقل من كمية الشحنة (${existing.qty})`);
+        }
+        db.update(boards).set({ wholeQty: boardRow.wholeQty - existing.qty }).where(eq(boards.id, boardRow.id)).run();
       }
-      db.update(boards).set({ wholeQty: boardRow.wholeQty - existing.qty }).where(eq(boards.id, boardRow.id)).run();
     }
 
     db.delete(stockIn).where(eq(stockIn.id, id)).run();
@@ -1184,29 +1431,53 @@ export function updateStockOut(
     }
 
     let newQty = existing.qty;
+    let newMeters = existing.metersQty ?? null;
     let nextCutMode = existing.cutMode;
     let nextCutL = existing.cutLengthCm;
     let nextCutW = existing.cutWidthCm;
 
-    if (existing.isPartial === 0) {
+    if (existing.cutMode === 'meters' && existing.variantId) {
+      const oldM = existing.metersQty ?? (existing.cutLengthCm ? existing.cutLengthCm / 100 : 0);
+      const reqM = payload.cutLengthCm != null ? payload.cutLengthCm / 100 : payload.qty !== undefined ? (Number(payload.qty) * oldBoard.lengthCm) / 100 : oldM;
+      if (!Number.isFinite(reqM) || reqM <= 0) throw new Error('الطول يجب أن يكون أكبر من صفر');
+      adjustVariantMeters(db, existing.variantId, oldM - reqM);
+      syncBoardWholeFromVariants(db, oldBoard.id);
+      newMeters = Number(reqM.toFixed(2));
+      nextCutL = Number((reqM * 100).toFixed(2));
+      newQty = oldBoard.lengthCm > 0 ? Number((reqM / (oldBoard.lengthCm / 100)).toFixed(3)) : reqM;
+    } else if (existing.isPartial === 0) {
       const requested = payload.qty !== undefined ? Math.round(Number(payload.qty)) : existing.qty;
       if (!Number.isFinite(requested) || requested <= 0) {
         throw new Error('الكمية يجب أن تكون أكبر من صفر');
       }
       if (newBoard.id !== oldBoard.id) {
-        if (newBoard.wholeQty < requested) {
-          throw new Error(`رصيد (${newBoard.name}) المتاح (${newBoard.wholeQty}) أقل من الكمية المطلوبة (${requested})`);
+        const oldM = existing.metersQty ?? Number(((existing.qty * oldBoard.lengthCm) / 100).toFixed(2));
+        const newM = Number(((requested * newBoard.lengthCm) / 100).toFixed(2));
+        if (existing.variantId) {
+          adjustVariantMeters(db, existing.variantId, oldM);
+          syncBoardWholeFromVariants(db, oldBoard.id);
+        } else {
+          db.update(boards).set({ wholeQty: oldBoard.wholeQty + existing.qty }).where(eq(boards.id, oldBoard.id)).run();
         }
-        db.update(boards).set({ wholeQty: oldBoard.wholeQty + existing.qty }).where(eq(boards.id, oldBoard.id)).run();
-        db.update(boards).set({ wholeQty: newBoard.wholeQty - requested }).where(eq(boards.id, newBoard.id)).run();
+        const tv = ensureDefaultVariant(db, newBoard.id);
+        adjustVariantMeters(db, tv.id, -newM);
+        syncBoardWholeFromVariants(db, newBoard.id);
+        newMeters = newM;
       } else {
         const deltaQty = requested - existing.qty;
-        const nextWhole = oldBoard.wholeQty - deltaQty;
-        if (nextWhole < 0) {
-          throw new Error(`الكمية المطلوبة أكبر من المتاح حالياً (${oldBoard.wholeQty} لوح إضافي غير متوفر)`);
-        }
-        if (deltaQty !== 0) {
-          db.update(boards).set({ wholeQty: nextWhole }).where(eq(boards.id, oldBoard.id)).run();
+        if (existing.variantId) {
+          const deltaM = Number(((deltaQty * oldBoard.lengthCm) / 100).toFixed(2));
+          adjustVariantMeters(db, existing.variantId, -deltaM);
+          syncBoardWholeFromVariants(db, oldBoard.id);
+          newMeters = Number(((requested * oldBoard.lengthCm) / 100).toFixed(2));
+        } else {
+          const nextWhole = oldBoard.wholeQty - deltaQty;
+          if (nextWhole < 0) {
+            throw new Error(`الكمية المطلوبة أكبر من المتاح حالياً (${oldBoard.wholeQty} لوح إضافي غير متوفر)`);
+          }
+          if (deltaQty !== 0) {
+            db.update(boards).set({ wholeQty: nextWhole }).where(eq(boards.id, oldBoard.id)).run();
+          }
         }
       }
       newQty = requested;
@@ -1232,11 +1503,14 @@ export function updateStockOut(
       newTotal = Number((newQty * existing.unitPrice).toFixed(2));
     }
 
+    const nextOutRef = payload.invoiceOrWoNumber !== undefined ? payload.invoiceOrWoNumber?.trim() : existing.invoiceOrWoNumber?.trim();
+    if (!nextOutRef) throw new Error('رقم الفاتورة أو أمر العمل مطلوب لحفظ التعديل');
+
     db.update(stockOut)
       .set({
         movementCode: nextCode,
         movementDate: payload.movementDate ?? existing.movementDate,
-        invoiceOrWoNumber: payload.invoiceOrWoNumber !== undefined ? (payload.invoiceOrWoNumber?.trim() || null) : existing.invoiceOrWoNumber,
+        invoiceOrWoNumber: nextOutRef,
         boardId: newBoard.id,
         clientId: payload.clientId !== undefined ? payload.clientId : existing.clientId,
         outType: payload.outType ?? existing.outType,
@@ -1244,6 +1518,7 @@ export function updateStockOut(
         cutLengthCm: nextCutL,
         cutWidthCm: nextCutW,
         qty: newQty,
+        metersQty: newMeters,
         unitPrice: newUnit,
         totalPrice: newTotal,
         notes: payload.notes !== undefined ? (payload.notes?.trim() || null) : existing.notes,
@@ -1278,8 +1553,16 @@ export function deleteStockOut(id: number, staffId: number): void {
     if (!existing) throw new Error('حركة المنصرف غير موجودة');
 
     const boardRow = db.select().from(boards).where(eq(boards.id, existing.boardId)).get();
-    if (existing.isPartial === 0) {
-      if (boardRow) {
+    if (existing.cutMode === 'meters' && existing.variantId) {
+      const addBack = existing.metersQty ?? (existing.cutLengthCm ? existing.cutLengthCm / 100 : 0);
+      if (addBack > 0) adjustVariantMeters(db, existing.variantId, addBack);
+      if (boardRow) syncBoardWholeFromVariants(db, boardRow.id);
+    } else if (existing.isPartial === 0) {
+      if (existing.variantId && boardRow) {
+        const addBack = existing.metersQty ?? Number(((existing.qty * boardRow.lengthCm) / 100).toFixed(2));
+        adjustVariantMeters(db, existing.variantId, addBack);
+        syncBoardWholeFromVariants(db, boardRow.id);
+      } else if (boardRow) {
         db.update(boards).set({ wholeQty: boardRow.wholeQty + Math.round(existing.qty) }).where(eq(boards.id, boardRow.id)).run();
       }
     } else {

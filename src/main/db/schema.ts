@@ -91,6 +91,22 @@ export const boards = sqliteTable('boards', {
     .default(sql`(datetime('now'))`),
 });
 
+export const boardVariants = sqliteTable('board_variants', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  boardId: integer('board_id')
+    .notNull()
+    .references(() => boards.id, { onDelete: 'cascade' }),
+  colorId: integer('color_id').references(() => colors.id),
+  variantName: text('variant_name').notNull(),
+  totalMeters: real('total_meters').notNull().default(0),
+  createdAt: text('created_at')
+    .notNull()
+    .default(sql`(datetime('now'))`),
+  updatedAt: text('updated_at')
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
+
 export const boardPieces = sqliteTable('board_pieces', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   boardId: integer('board_id')
@@ -123,8 +139,10 @@ export const stockIn = sqliteTable('stock_in', {
   boardId: integer('board_id')
     .notNull()
     .references(() => boards.id),
+  variantId: integer('variant_id').references(() => boardVariants.id),
   supplierId: integer('supplier_id').references(() => suppliers.id),
   qty: integer('qty').notNull(),
+  metersQty: real('meters_qty'),
   cost: real('cost').notNull().default(0),
   sellingPrice: real('selling_price').notNull().default(0),
   pricePerMeter1d: real('price_per_meter_1d'),
@@ -146,6 +164,7 @@ export const stockOut = sqliteTable('stock_out', {
   boardId: integer('board_id')
     .notNull()
     .references(() => boards.id),
+  variantId: integer('variant_id').references(() => boardVariants.id),
   clientId: integer('client_id').references(() => clients.id),
   outType: text('out_type').notNull().default('sale'),
   isPartial: integer('is_partial').notNull().default(0),
@@ -155,6 +174,7 @@ export const stockOut = sqliteTable('stock_out', {
   sourcePieceId: integer('source_piece_id'),
   createdPieceIdsJson: text('created_piece_ids_json'),
   qty: real('qty').notNull().default(1),
+  metersQty: real('meters_qty'),
   unitPrice: real('unit_price').notNull().default(0),
   totalPrice: real('total_price').notNull().default(0),
   pricingSource: text('pricing_source').notNull().default('whole_board'),

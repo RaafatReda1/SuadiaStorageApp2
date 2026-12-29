@@ -28,8 +28,8 @@ export function StockInEditFields({ ed, boards, suppliers }: StockInEditFieldsPr
       <Input label="الإجمالي (ر.س) *" type="number" step="0.01" value={ed.totalCost} onChange={(e) => ed.setTotalCost(e.target.value)} required />
       <Input label="سعر المتر 1D" type="number" step="0.01" value={ed.price1d} onChange={(e) => ed.setPrice1d(e.target.value)} placeholder="اختياري" />
       <Input label="سعر المتر² 2D" type="number" step="0.01" value={ed.price2d} onChange={(e) => ed.setPrice2d(e.target.value)} placeholder="اختياري" />
-      <Input label="رقم الفاتورة" value={ed.invNo} onChange={(e) => ed.setInvNo(e.target.value)} />
-      <Input label="رقم التشغيلة" value={ed.batch} onChange={(e) => ed.setBatch(e.target.value)} />
+      <Input label="رقم الفاتورة *" value={ed.invNo} onChange={(e) => ed.setInvNo(e.target.value)} required />
+      <Input label="رقم التشغيلة *" value={ed.batch} onChange={(e) => ed.setBatch(e.target.value)} required />
     </div>
   );
 }

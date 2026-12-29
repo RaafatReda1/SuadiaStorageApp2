@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Layers } from 'lucide-react';
-import type { BoardWithStock } from '../../../../shared/types/inventory';
+import type { BoardVariantStock, BoardWithStock } from '../../../../shared/types/inventory';
 import type { OutType } from '../../../../shared/types/movements';
 import { Button } from '../../../components/common/Button/Button';
 import { buildSurfacePattern } from '../../../utils/buildSurfacePattern';
@@ -7,45 +7,38 @@ import { formatCurrency } from '../../../utils/formatCurrency';
 import styles from './DispatchOrderSummary.module.css';
 
 interface DispatchOrderSummaryProps {
-  board: BoardWithStock | null; clientName: string; outType: OutType;
-  qty: number; unitPrice: number; submitting: boolean; readOnly: boolean;
+  board: BoardWithStock | null; variant: BoardVariantStock | null; unitMode: 'meters' | 'whole';
+  clientName: string; outType: OutType; qty: number; unitPrice: number; submitting: boolean; readOnly: boolean;
 }
-
-export function DispatchOrderSummary({ board, clientName, outType, qty, unitPrice, submitting, readOnly }: DispatchOrderSummaryProps) {
-  const afterQty = board ? board.wholeQty - qty : 0;
-  const total = qty * unitPrice;
-  const costTotal = board ? qty * board.defaultCost : 0;
-  const profit = total - costTotal;
-  const marginPct = total > 0 ? Math.round((profit / total) * 1000) / 10 : 0;
-  const over = Boolean(board && afterQty < 0);
-  const low = Boolean(board && !over && afterQty <= board.reorderLevel);
+export function DispatchOrderSummary({ board, variant, unitMode, clientName, outType, qty, unitPrice, submitting, readOnly }: DispatchOrderSummaryProps) {
+  const singleM = board && board.lengthCm > 0 ? board.lengthCm / 100 : 1;
+  const dedM = unitMode === 'meters' ? qty : Number((qty * singleM).toFixed(2));
+  const curVarM = variant ? variant.totalMeters : board ? board.totalAvailableMeters1d : 0;
+  const afterVarM = Number((curVarM - dedM).toFixed(2)), afterBoardM = board ? Number((board.totalAvailableMeters1d - dedM).toFixed(2)) : 0;
+  const total = Number((qty * unitPrice).toFixed(2)), profit = Number((total - (board ? (dedM / singleM) * board.defaultCost : 0)).toFixed(2));
+  const marginPct = total > 0 ? Math.round((profit / total) * 1000) / 10 : 0, over = Boolean(board && afterVarM < -0.001);
   return (
     <aside className={styles.panel}>
       <h4 className={styles.h}>ملخص أمر {outType === 'workshop' ? 'صرف الورشة' : 'البيع المباشر'}</h4>
       {!board ? (
-        <div className={styles.empty}><Layers size={28} /><strong>اختر صنفاً للمعاينة الحية</strong><span>سيظهر مظهر اللوح، الرصيد المتبقي، وإجمالي الفاتورة هنا فوراً.</span></div>
+        <div className={styles.empty}><Layers size={28} /><strong>اختر صنفاً ولوناً للمعاينة الحية</strong><span>سيظهر رصيد الأمتار المتبقي للصنف واللون هنا فوراً.</span></div>
       ) : (
         <>
-          <div className={styles.slab}>
-            <div className={styles.swatch} style={buildSurfacePattern(board.color)} />
-            <div className={styles.slabInfo}><strong>{board.name}</strong><small dir="ltr">{board.skuCode}</small><span><span className="num">{board.lengthCm}×{board.widthCm}×{board.thicknessCm}</span> سم</span></div>
-          </div>
-          <div className={`${styles.stockBox} ${over ? styles.err : low ? styles.warn : styles.ok}`}>
-            <div className={styles.sRow}><span>الرصيد الحالي</span><strong><span className="num">{board.wholeQty}</span> لوح</strong></div>
-            <div className={styles.sRow}><span>بعد الصرف</span><strong><span className="num">{afterQty}</span> لوح</strong></div>
-            <p className={styles.sNote}>{over ? <><AlertTriangle size={13} />الكمية المطلوبة أكبر من المتاح بالمخزون!</> : low ? <><AlertTriangle size={13} />سينخفض الرصيد لحد إعادة الطلب ({board.reorderLevel})</> : <><CheckCircle2 size={13} />الرصيد كافٍ وآمن بعد هذه العملية</>}</p>
+          <div className={styles.slab}><div className={styles.swatch} style={buildSurfacePattern(variant?.color ?? board.color)} /><div className={styles.slabInfo}><strong>{board.name}</strong><small>{variant ? `اللون: ${variant.variantName} • ` : ''}<span dir="ltr">{board.skuCode}</span></small><span>طول اللوح: <span className="num">{singleM}</span> م</span></div></div>
+          <div className={`${styles.stockBox} ${over ? styles.err : styles.ok}`}>
+            <div className={styles.sRow}><span>إجمالي الصنف</span><strong><span className="num">{board.totalAvailableMeters1d} م</span> ← <span className="num">{afterBoardM} م</span></strong></div>
+            {variant && <div className={styles.sRow}><span>رصيد «{variant.variantName}»</span><strong><span className="num">{curVarM} م</span> ← <span className="num">{afterVarM} م</span></strong></div>}
+            <p className={styles.sNote}>{over ? <><AlertTriangle size={13} />الطول المطلوب ({dedM} م) أكبر من المتاح ({curVarM} م)</> : <><CheckCircle2 size={13} />سيُخصم {dedM} م من الرصيد فوراً</>}</p>
           </div>
           <div className={styles.bill}>
             {clientName && <div className={styles.bRow}><span>الجهة</span><strong>{clientName}</strong></div>}
-            <div className={styles.bRow}><span>سعر اللوح × الكمية</span><strong><span className="num">{formatCurrency(unitPrice)}</span> × <span className="num">{qty}</span></strong></div>
+            <div className={styles.bRow}><span>{unitMode === 'meters' ? 'الأمتار × السعر' : 'الألواح × السعر'}</span><strong><span className="num">{qty}</span> × <span className="num">{formatCurrency(unitPrice)}</span></strong></div>
             <div className={`${styles.bRow} ${styles.total}`}><span>الإجمالي</span><strong><span className="num">{formatCurrency(total)}</span></strong></div>
             {outType === 'sale' && <div className={styles.bRow}><span>الربح التقديري</span><strong className={profit >= 0 ? styles.okTxt : styles.errTxt}><span className="num">{formatCurrency(profit)}</span> (<span className="num">{marginPct}%</span>)</strong></div>}
           </div>
         </>
       )}
-      <Button type="submit" size="lg" className={styles.submit} disabled={readOnly || submitting || !board || qty <= 0 || over}>
-        {submitting ? 'جاري التسجيل...' : outType === 'workshop' ? 'تأكيد صرف الورشة' : 'تأكيد البيع وإصدار الحركة'}
-      </Button>
+      <Button type="submit" size="lg" className={styles.submit} disabled={readOnly || submitting || !board || qty <= 0 || over}>{submitting ? 'جاري التسجيل...' : outType === 'workshop' ? 'تأكيد صرف الورشة' : 'تأكيد الصرف وحفظ الرصيد'}</Button>
     </aside>
   );
 }

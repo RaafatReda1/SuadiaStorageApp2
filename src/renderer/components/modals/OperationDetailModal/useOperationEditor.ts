@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { CutMode, OperationTarget, OutType } from '../../../../shared/types/movements';
+import { suggestNextBatch, suggestNextInvoice, suggestRandomOutInvoice } from '../../../utils/suggestNextCodes';
 import { toLatinDigits } from '../../../utils/toLatinDigits';
 
 export function useOperationEditor(target: OperationTarget, onSaved: () => void, onError: (m: string) => void) {
@@ -11,14 +12,14 @@ export function useOperationEditor(target: OperationTarget, onSaved: () => void,
   const [date, setDate] = useState(target.record.movementDate);
   const [boardId, setBoardId] = useState(String(target.record.boardId));
   const [partyId, setPartyId] = useState(String((isIn ? rIn!.supplierId : rOut!.clientId) ?? ''));
-  const [invNo, setInvNo] = useState((isIn ? rIn!.invoiceNumber : rOut!.invoiceOrWoNumber) ?? '');
+  const [invNo, setInvNo] = useState((isIn ? rIn!.invoiceNumber : rOut!.invoiceOrWoNumber) || (isIn ? suggestNextInvoice([]) : suggestRandomOutInvoice(rOut?.outType ?? 'sale')));
   const [qty, setQty] = useState(String(target.record.qty));
   const [cost, setCost] = useState(String(rIn?.cost ?? ''));
   const [sell, setSell] = useState(String(rIn?.sellingPrice ?? ''));
   const [price1d, setPrice1d] = useState(rIn?.pricePerMeter1d != null ? String(rIn.pricePerMeter1d) : '');
   const [price2d, setPrice2d] = useState(rIn?.pricePerSqm2d != null ? String(rIn.pricePerSqm2d) : '');
   const [totalCost, setTotalCost] = useState(String(rIn?.totalCost ?? ''));
-  const [batch, setBatch] = useState(rIn?.batchNumber ?? '');
+  const [batch, setBatch] = useState(rIn?.batchNumber || (isIn ? suggestNextBatch([]) : ''));
   const [outType, setOutType] = useState<OutType>(rOut?.outType ?? 'sale');
   const [cutMode, setCutMode] = useState<CutMode>(rOut?.cutMode ?? 'whole');
   const [cutL, setCutL] = useState(rOut?.cutLengthCm != null ? String(rOut.cutLengthCm) : '');
@@ -53,6 +54,10 @@ export function useOperationEditor(target: OperationTarget, onSaved: () => void,
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!code.trim() || !invNo.trim() || (isIn && !batch.trim())) {
+      onError(isIn ? 'يرجى استكمال كود الحركة ورقم الفاتورة والتشغيلة' : 'يرجى استكمال كود الحركة ورقم الفاتورة / الأمر');
+      return;
+    }
     setBusy(true);
     try {
       if (isIn) {

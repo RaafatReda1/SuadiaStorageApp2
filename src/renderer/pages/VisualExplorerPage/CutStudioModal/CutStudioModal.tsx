@@ -21,15 +21,14 @@ function CutStudioBody(p: Omit<CutStudioModalProps, 'board'> & { board: BoardWit
   const [activePiece, setActivePiece] = useState<BoardPiece | null>(p.piece);
   useEffect(() => { setActivePiece(p.piece); }, [p.piece]);
   const s = useCutStudio(p.board, activePiece);
-  const [busy, setBusy] = useState(false);
-  const [cliModal, setCliModal] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false); const [cliModal, setCliModal] = useState<string | null>(null);
   const confirm = async () => {
-    setBusy(true);
+    if (!s.invoiceNo.trim()) { p.onError(s.outType === 'workshop' ? 'يرجى إدخال رقم أمر العمل' : 'يرجى إدخال رقم الفاتورة'); return; }
+    if (busy) return; setBusy(true);
     try { await window.sdnApi.movements.recordStockOut({ movementDate: new Date().toISOString().slice(0, 10), invoiceOrWoNumber: s.invoiceNo, boardId: p.board.id, clientId: s.clientId ? Number(s.clientId) : null, outType: s.outType, cutMode: s.cutMode, wholeQtyToSell: s.wholeNum, sourcePieceId: activePiece?.id ?? null, cutLengthCm: s.cutMode === 'whole' ? undefined : s.cutLengthNum, cutWidthCm: s.cutMode === 'whole' ? undefined : s.cutWidthNum, cutDirection: s.cutDirection, markRemainderScrap: s.markScrap, manualPiecePrice: s.manualNum, notes: s.notes }); p.onSaved(s.cutMode === 'whole' ? 'تم صرف اللوح الكامل بنجاح' : 'تم تسجيل عملية القص وتحديث المخزون'); p.onClose(); }
     catch (err) { p.onError(err instanceof Error ? err.message : 'فشل العملية'); } finally { setBusy(false); }
   };
-  const resolved = resolvePieceShapeMeta(activePiece, p.board.partialPieces);
-  const shapeMeta = resolved?.shapeMeta ?? null, siblings = resolved?.siblings ?? [];
+  const resolved = resolvePieceShapeMeta(activePiece, p.board.partialPieces); const shapeMeta = resolved?.shapeMeta ?? null, siblings = resolved?.siblings ?? [];
   return (
     <div className={styles.grid}>
       <div className={styles.left}>

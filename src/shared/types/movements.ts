@@ -1,6 +1,6 @@
 import type { CreateBoardPayload, CreateColorPayload } from './inventory';
 
-export type CutMode = 'whole' | '1d' | '2d';
+export type CutMode = 'whole' | 'meters' | '1d' | '2d';
 export type CutDirection = 'length_first' | 'width_first';
 export type OutType = 'sale' | 'workshop';
 export type PricingSource = 'meter_1d' | 'sqm_2d' | 'whole_board' | 'manual';
@@ -13,9 +13,12 @@ export interface StockInRecord {
   boardId: number;
   boardName: string;
   boardSku: string;
+  variantId?: number | null;
+  variantName?: string | null;
   supplierId: number | null;
   supplierName: string;
   qty: number;
+  metersQty?: number | null;
   cost: number;
   sellingPrice: number;
   pricePerMeter1d: number | null;
@@ -28,14 +31,27 @@ export interface StockInRecord {
   createdAt: string;
 }
 
+export interface StockInVariantEntry {
+  variantId?: number | null;
+  variantName?: string;
+  colorId?: number | null;
+  newColor?: CreateColorPayload;
+  qty?: number;
+  metersQty?: number;
+}
+
 export interface CreateStockInPayload {
   movementDate: string;
   invoiceNumber?: string;
   boardId?: number;
+  variantId?: number | null;
+  variantName?: string;
+  variants?: StockInVariantEntry[];
   newBoard?: CreateBoardPayload;
   newColor?: CreateColorPayload;
   supplierId: number | null;
   qty: number;
+  metersQty?: number;
   cost: number;
   sellingPrice: number;
   pricePerMeter1d?: number | null;
@@ -52,6 +68,8 @@ export interface StockOutRecord {
   boardId: number;
   boardName: string;
   boardSku: string;
+  variantId?: number | null;
+  variantName?: string | null;
   clientId: number | null;
   clientName: string;
   outType: OutType;
@@ -62,6 +80,7 @@ export interface StockOutRecord {
   sourcePieceId: number | null;
   createdPieceIdsJson: string | null;
   qty: number;
+  metersQty?: number | null;
   unitPrice: number;
   totalPrice: number;
   pricingSource: PricingSource;
@@ -75,11 +94,13 @@ export interface CreateStockOutPayload {
   movementDate: string;
   invoiceOrWoNumber?: string;
   boardId: number;
+  variantId?: number | null;
   clientId: number | null;
   outType: OutType;
   cutMode: CutMode;
   wholeQtyToSell: number;
   wholeUnitPrice?: number;
+  metersToDeduct?: number;
   sourcePieceId?: number | null;
   cutLengthCm?: number;
   cutWidthCm?: number;

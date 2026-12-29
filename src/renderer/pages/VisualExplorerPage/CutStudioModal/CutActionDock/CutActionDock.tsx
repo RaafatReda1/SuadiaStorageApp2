@@ -41,7 +41,7 @@ export function CutActionDock(p: CutActionDockProps) {
         <button type="button" className={styles.moreBtn} onClick={() => setMore((m) => !m)}><ChevronDown size={14} className={more ? styles.rot : ''} /> تفاصيل إضافية (اختياري)</button>
         {more && <div className={styles.extra}>
           {!p.isRemnant && <Input label="عدد الألواح الكاملة" value={p.wholeQty} onChange={(e) => p.onWholeQty(e.target.value)} />}
-          <Input label="رقم الفاتورة / الأمر" value={p.invoiceNo} onChange={(e) => p.onInvoice(e.target.value)} placeholder="INV-600" />
+          <Input label={p.outType === 'workshop' ? 'رقم أمر العمل *' : 'رقم الفاتورة *'} value={p.invoiceNo} onChange={(e) => p.onInvoice(e.target.value)} placeholder="INV-600" required />
           <Input label="ملاحظات" value={p.notes} onChange={(e) => p.onNotes(e.target.value)} />
         </div>}
         <Button size="lg" disabled={p.disabled || p.busy} onClick={p.onSubmit} className={styles.go}><Check size={18} /> {p.busy ? 'جاري التنفيذ...' : p.cutMode === 'whole' ? 'تأكيد صرف اللوح الكامل' : 'تأكيد القص وتسجيل المنصرف'}</Button>

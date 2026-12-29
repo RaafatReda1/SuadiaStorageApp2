@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { motionTokens } from '../../../utils/motionTokens';
@@ -16,7 +17,7 @@ export function Modal({ open, title, wide, xl, onClose, children }: ModalProps) 
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -32,12 +33,13 @@ export function Modal({ open, title, wide, xl, onClose, children }: ModalProps) 
           >
             <div className={styles.header}>
               <h2 className={styles.title}>{title}</h2>
-              <button className={styles.close} onClick={onClose} aria-label="إغلاق"><X size={20} /></button>
+              <button type="button" className={styles.close} onClick={onClose} aria-label="إغلاق"><X size={20} /></button>
             </div>
             <div className={styles.body}>{children}</div>
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
