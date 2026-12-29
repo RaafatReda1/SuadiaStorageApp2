@@ -632,6 +632,9 @@ export function recordStockIn(
   if (!payload.movementDate?.trim() || !payload.invoiceNumber?.trim() || !payload.batchNumber?.trim()) {
     throw new Error('تاريخ التوريد ورقم الفاتورة ورقم التشغيلة مطلوبة لإتمام حركة الوارد');
   }
+  if (!payload.supplierId) {
+    throw new Error('يرجى اختيار المورد أو إضافته لإتمام حركة الوارد');
+  }
   if (!Number.isFinite(payload.cost) || payload.cost <= 0) {
     throw new Error('تكلفة اللوح مطلوبة ويجب أن تكون أكبر من صفر ر.س');
   }
@@ -817,6 +820,9 @@ export function recordStockOut(
 
   if (!payload.invoiceOrWoNumber?.trim()) {
     throw new Error('رقم الفاتورة أو أمر العمل مطلوب لإتمام حركة المنصرف');
+  }
+  if (!payload.clientId) {
+    throw new Error('يرجى اختيار العميل أو الورشة المستلمة لإتمام حركة المنصرف');
   }
 
   sqlite.transaction(() => {

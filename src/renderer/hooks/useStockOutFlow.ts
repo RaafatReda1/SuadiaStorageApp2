@@ -9,7 +9,7 @@ export function useStockOutFlow(reloadKey: number, onSuccess: () => void) {
   const [movementDate, setMovementDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [boardId, setBoardId] = useState('');
   const [variantId, setVariantId] = useState('');
-  const [unitMode, setUnitMode] = useState<'meters' | 'whole'>('meters');
+  const [unitMode, setUnitModeState] = useState<'meters' | 'whole'>('meters');
   const [clientId, setClientId] = useState('');
   const [outType, setOutTypeState] = useState<OutType>('sale');
   const [qty, setQty] = useState('');
@@ -41,7 +41,22 @@ export function useStockOutFlow(reloadKey: number, onSuccess: () => void) {
     const firstVar = vars.find((v) => v.totalMeters > 0) ?? vars[0];
     setVariantId(firstVar ? String(firstVar.id) : '');
     setQty((q) => q || '1');
-  }, []);
+    if (b) {
+      const m = b.lengthCm > 0 ? b.lengthCm / 100 : 1;
+      const rate = unitMode === 'meters' ? (b.pricePerMeter1d ?? (b.defaultSellingPrice > 0 ? Number((b.defaultSellingPrice / m).toFixed(2)) : 0)) : b.defaultSellingPrice;
+      setUnitPrice(rate > 0 ? String(rate) : '');
+    } else setUnitPrice('');
+  }, [unitMode]);
+
+  const setUnitMode = useCallback((next: 'meters' | 'whole', boards: BoardWithStock[]) => {
+    setUnitModeState(next);
+    const b = boards.find((x) => String(x.id) === boardId);
+    if (b) {
+      const m = b.lengthCm > 0 ? b.lengthCm / 100 : 1;
+      const rate = next === 'meters' ? (b.pricePerMeter1d ?? (b.defaultSellingPrice > 0 ? Number((b.defaultSellingPrice / m).toFixed(2)) : 0)) : b.defaultSellingPrice;
+      if (rate > 0) setUnitPrice(String(rate));
+    }
+  }, [boardId]);
 
   const suggestNextInvoice = useCallback(() => {
     setInvoiceNo(suggestRandomOutInvoice(outType, records.map((r) => r.invoiceOrWoNumber)));
@@ -50,6 +65,7 @@ export function useStockOutFlow(reloadKey: number, onSuccess: () => void) {
   const submitWhole = async (boards: BoardWithStock[]) => {
     if (lockRef.current) return;
     if (!boardId) throw new Error('يرجى اختيار الصنف أولاً');
+    if (!clientId) throw new Error(outType === 'workshop' ? 'يرجى اختيار الورشة أو إضافتها أولاً' : 'يرجى اختيار العميل / المشروع أو إضافته أولاً');
     const b = boards.find((x) => String(x.id) === boardId);
     if (b && (b.variants ?? []).length > 0 && !variantId) throw new Error('يرجى اختيار اللون المطلوب الصرف منه');
     const val = Number(toLatinDigits(qty)) || 0;

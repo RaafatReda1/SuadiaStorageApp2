@@ -37,7 +37,7 @@ export function CutActionDock(p: CutActionDockProps) {
           <button type="button" className={`${styles.tBtn} ${p.outType === 'workshop' ? styles.tOn : ''}`} onClick={() => p.onOutType('workshop')}>صرف للورشة</button>
           <InfoTooltip title="بيع لعميل أم صرف للورشة؟" body="بيع لعميل: فاتورة خارجية (INV). صرف للورشة: سحب للتصنيع الداخلي (WO). كلاهما يخصم من المخزون ويُسجّل ضمن إجمالي المنصرف." />
         </div>
-        <SmartCombobox label="العميل / المشروع" value={p.clientId} onChange={p.onClient} placeholder="اختر عميلاً أو اكتب لإضافة جديد..." options={p.clients.map((c) => ({ value: String(c.id), label: c.name }))} onCreateNew={p.onNewClient} createLabel="إضافة عميل" />
+        <SmartCombobox label="العميل / المشروع *" value={p.clientId} onChange={p.onClient} placeholder="اختر عميلاً أو اكتب لإضافة جديد..." options={p.clients.map((c) => ({ value: String(c.id), label: c.name }))} onCreateNew={p.onNewClient} createLabel="إضافة عميل" />
         <button type="button" className={styles.moreBtn} onClick={() => setMore((m) => !m)}><ChevronDown size={14} className={more ? styles.rot : ''} /> تفاصيل إضافية (اختياري)</button>
         {more && <div className={styles.extra}>
           {!p.isRemnant && <Input label="عدد الألواح الكاملة" value={p.wholeQty} onChange={(e) => p.onWholeQty(e.target.value)} />}

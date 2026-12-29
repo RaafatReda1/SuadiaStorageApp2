@@ -22,6 +22,7 @@ function CutStudioBody(p: Omit<CutStudioModalProps, 'board'> & { board: BoardWit
   const s = useCutStudio(p.board, activePiece);
   const [busy, setBusy] = useState(false); const [cliModal, setCliModal] = useState<string | null>(null);
   const confirm = async () => {
+    if (!s.clientId) { p.onError(s.outType === 'workshop' ? 'يرجى اختيار الورشة' : 'يرجى اختيار العميل / المشروع'); return; }
     if (!s.invoiceNo.trim()) { p.onError(s.outType === 'workshop' ? 'يرجى إدخال رقم أمر العمل' : 'يرجى إدخال رقم الفاتورة'); return; }
     if ((s.manualNum ?? s.pricing.autoPrice ?? 0) <= 0) { p.onError('يرجى إدخال سعر بيع صحيح أكبر من صفر'); return; }
     if (busy) return; setBusy(true);
