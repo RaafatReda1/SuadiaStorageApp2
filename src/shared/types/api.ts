@@ -225,6 +225,7 @@ export interface SdnApi {
     openPreview: (folderPath: string) => Promise<BackupModeState>;
     closePreview: () => Promise<BackupModeState>;
     getState: () => Promise<BackupModeState>;
+    deleteBackup: (folderPath: string) => Promise<void>;
     pickBusinessDbSource: (kind: 'folder' | 'file') => Promise<DbImportPreview | null>;
     executeBusinessDbImport: (payload: {
       sourcePath: string;

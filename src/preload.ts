@@ -80,6 +80,7 @@ const api: SdnApi = {
       ipcRenderer.invoke('sdn:backups:openPreview', folderPath),
     closePreview: () => ipcRenderer.invoke('sdn:backups:closePreview'),
     getState: () => ipcRenderer.invoke('sdn:backups:getState'),
+    deleteBackup: (folderPath) => ipcRenderer.invoke('sdn:backups:delete', folderPath),
     pickBusinessDbSource: (kind) =>
       ipcRenderer.invoke('sdn:backups:pickBusinessDbSource', kind),
     executeBusinessDbImport: (payload) =>

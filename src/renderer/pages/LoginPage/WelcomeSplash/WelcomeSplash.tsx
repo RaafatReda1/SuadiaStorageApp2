@@ -25,7 +25,7 @@ export function WelcomeSplash({ user, onDone }: WelcomeSplashProps) {
       {user && meta && (
         <motion.div
           className={styles.splash} onClick={onDone}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+          initial={{ opacity: 1 }} animate={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 1.03 }} transition={{ duration: 0.42, ease: 'easeInOut' }}
         >
           <LoginBackdrop />

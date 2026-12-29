@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { getLiveDb } from "../db/connection";
+import { getBackupModeState, getLiveDb } from "../db/connection";
 import { runMigrations } from "../db/migrations";
 import {
   auditLogs,
@@ -394,4 +394,24 @@ export function createFilteredBackup(
   });
 
   return manifest;
+}
+
+export function deleteBackupFolder(folderPath: string, staffId: number): void {
+  const clean = path.resolve(folderPath);
+  if (!fs.existsSync(clean) || !fs.existsSync(path.join(clean, "manifest.json"))) {
+    throw new Error("المجلد المحدد ليس نسخة احتياطية صالحة");
+  }
+  const active = getBackupModeState();
+  if (active.isActive && active.manifest && path.resolve(active.manifest.folderPath) === clean) {
+    throw new Error("لا يمكن حذف النسخة المفتوحة حالياً للمعاينة؛ عد للبيانات الرئيسية أولاً");
+  }
+  const folderName = path.basename(clean);
+  fs.rmSync(clean, { recursive: true, force: true });
+  writeAuditLog({
+    staffId,
+    action: "backup_delete",
+    entityType: "backup",
+    entityId: folderName,
+    summaryAr: `حذف النسخة الاحتياطية: ${folderName}`,
+  });
 }

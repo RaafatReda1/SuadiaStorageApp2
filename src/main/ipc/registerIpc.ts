@@ -64,6 +64,7 @@ import {
 } from '../services/partnerAnalyticsService';
 import {
   createFilteredBackup,
+  deleteBackupFolder,
   listBackupsInDir,
   resolveDefaultBackupsDir,
 } from '../services/backupService';
@@ -440,6 +441,10 @@ export function registerIpcHandlers(): void {
     return exitBackupMode();
   });
   ipcMain.handle('sdn:backups:getState', () => getBackupModeState());
+  handleSafe('sdn:backups:delete', (_e, folderPath: string) => {
+    const user = requireRole(['developer', 'admin']);
+    return deleteBackupFolder(folderPath, user.id);
+  });
   handleSafe('sdn:backups:pickBusinessDbSource', async (_e, kind: 'folder' | 'file') => {
     requireRole(['developer', 'admin']);
     const res = kind === 'folder'
