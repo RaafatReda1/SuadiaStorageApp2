@@ -8,7 +8,7 @@ export function SlabDefs({ id, color }: { id: string; color: ColorSurface | null
   if (custom) return <CustomSlabPattern id={id} base={base} sec={sec} acc={acc} def={custom} />;
 
   if (pt === 'custom_image' && color?.swatchImagePath) {
-    return <pattern id={id} width="1" height="1" patternContentUnits="objectBoundingBox"><image href={color.swatchImagePath} width="1" height="1" preserveAspectRatio="xMidYMid slice" /></pattern>;
+    return <pattern id={id} width="360" height="180" patternUnits="userSpaceOnUse"><image href={color.swatchImagePath} width="360" height="180" preserveAspectRatio="xMidYMid slice" /></pattern>;
   }
   if (pt === 'linear_grain') {
     return <pattern id={id} width="32" height="60" patternUnits="userSpaceOnUse">

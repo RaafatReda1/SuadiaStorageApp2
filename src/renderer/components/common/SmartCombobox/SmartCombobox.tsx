@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 import { fuzzyMatchArabic } from '../../../utils/normalizeArabic';
 import styles from './SmartCombobox.module.css';
 
-export interface ComboboxOption { value: string; label: string; hint?: string; swatchHex?: string; }
+export interface ComboboxOption { value: string; label: string; hint?: string; swatchHex?: string; swatchStyle?: CSSProperties; }
 
 interface SmartComboboxProps {
   label?: string; options: ComboboxOption[]; value: string; placeholder?: string;
@@ -25,7 +25,7 @@ export function SmartCombobox(p: SmartComboboxProps) {
     <div className={styles.wrap} ref={ref}>
       {p.label && <span className={styles.label}>{p.label}</span>}
       <div className={styles.ctrl} onClick={() => setOpen(true)}>
-        {selected?.swatchHex && <span className={styles.dot} style={{ background: selected.swatchHex }} />}
+        {selected?.swatchStyle ? <span className={styles.tile} style={selected.swatchStyle} /> : selected?.swatchHex && <span className={styles.dot} style={{ background: selected.swatchHex }} />}
         <input className={styles.input} value={open ? query : selected?.label ?? ''} placeholder={p.placeholder ?? 'ابحث أو اختر...'} onFocus={() => { setOpen(true); setQuery(''); }} onChange={(e) => { setQuery(e.target.value); setOpen(true); }} />
         <ChevronDown size={16} className={styles.chev} />
       </div>
@@ -33,7 +33,7 @@ export function SmartCombobox(p: SmartComboboxProps) {
         <div className={styles.menu}>
           {filtered.map((o) => (
             <button key={o.value} type="button" className={`${styles.opt} ${o.value === p.value ? styles.sel : ''}`} onClick={() => { p.onChange(o.value); setQuery(''); setOpen(false); }}>
-              {o.swatchHex && <span className={styles.dot} style={{ background: o.swatchHex }} />}
+              {o.swatchStyle ? <span className={styles.tile} style={o.swatchStyle} /> : o.swatchHex && <span className={styles.dot} style={{ background: o.swatchHex }} />}
               <span className={styles.oTxt}>{o.label}</span>{o.hint && <span className={styles.oHint}>{o.hint}</span>}
             </button>
           ))}

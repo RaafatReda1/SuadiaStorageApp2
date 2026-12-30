@@ -10,6 +10,7 @@ import { boardVariants } from '../db/schema';
 import { clearBusinessTablesOnly, createSafetyBackup } from './businessImportService';
 import { backfillMissingVariants, ensureDefaultVariant, syncBoardWholeFromVariants } from './boardVariantHelpers';
 import { inferColorVisual } from './excelColorInfer';
+import { parseGroupedInventorySheet } from './smartGroupedExcel';
 import type {
   BusinessImportMode,
   ExcelImportInspection,
@@ -32,7 +33,7 @@ const FIELD_PATTERNS: Array<{ key: SmartFieldKey; re: RegExp }> = [
   { key: 'sellingPrice', re: /sell|retail|سعر.?البيع|بيع/i },
   { key: 'total', re: /total|amount|grand|اجمال|إجمال|المبلغ|صافي|قيمه|قيمة/i },
   { key: 'unitPrice', re: /unit.?price|price|rate|سعر.?الوحد|السعر|سعر/i },
-  { key: 'openingBalance', re: /opening|initial|اول.?المد|افتتاحي/i },
+  { key: 'openingBalance', re: /opening|initial|اول.?المد|بضاع.?اخر.?المد|اخر.?المد|افتتاحي/i },
   { key: 'reorderLevel', re: /reorder|min.?stock|threshold|حد.?الطلب|اعاد[هة].?الطلب|الحد.?الادن/i },
   { key: 'qty', re: /^(?!.*حال[هة]).*(qty|quant|stock|balance|count|كمي|العدد|عدد|الرصيد|رصيد|الالواح|الألواح)/i },
   { key: 'dimensions', re: /dim|size|مقاس|ابعاد|أبعاد/i },
@@ -52,7 +53,7 @@ const FIELD_PATTERNS: Array<{ key: SmartFieldKey; re: RegExp }> = [
 ];
 
 function norm(s: unknown): string {
-  return String(s ?? '').trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  return String(s ?? '').replace(/\u0640/g, '').trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 }
 
 function cellText(v: ExcelJS.CellValue): string {
@@ -194,6 +195,19 @@ export async function inspectAnyExcelWorkbook(filePath: string): Promise<ExcelIm
   for (const ws of wb.worksheets) {
     const rows = extractSheetRows(ws);
     if (rows.length < 2) continue;
+    const grouped = parseGroupedInventorySheet(rows, ws);
+    if (grouped) {
+      sheets.push({
+        name: ws.name,
+        rowCount: grouped.totalItems,
+        headerRowIndex: grouped.headerRowIndex,
+        detectedEntity: 'grouped_inventory',
+        headers: grouped.headers,
+        sampleRows: grouped.sampleRows,
+        columnMap: { 0: 'name', 1: 'color', 2: 'openingBalance', 3: 'price1d', 4: 'total' },
+      });
+      continue;
+    }
     const hIdx = detectHeaderRow(rows);
     const headers = rows[hIdx] ?? [];
     const columnMap: Record<number, SmartFieldKey | ''> = {};
@@ -327,7 +341,7 @@ export async function executeSmartExcelImport(
         pricePerSqm2d: o.price2d ? toNum(o.price2d) : derived2d,
         openingBalance: addQty,
         wholeQty: addQty,
-        reorderLevel: o.reorderLevel ? Math.max(1, Math.round(toNum(o.reorderLevel))) : 5,
+        reorderLevel: o.reorderLevel ? Math.max(0.5, Number(toNum(o.reorderLevel).toFixed(2))) : 5,
       }).returning().get();
       skuCache.set(norm(genSku), ins.id); nameCache.set(norm(name), ins.id); res.boardsAdded += 1;
       return ins.id;
@@ -340,9 +354,53 @@ export async function executeSmartExcelImport(
       return check;
     };
 
-    const order: SmartSheetEntity[] = ['colors', 'suppliers', 'clients', 'boards', 'stock_in', 'stock_out'];
+    const order: SmartSheetEntity[] = ['colors', 'suppliers', 'clients', 'grouped_inventory', 'boards', 'stock_in', 'stock_out'];
     for (const ent of order) {
       for (const cfg of payload.sheets.filter((s) => s.entity === ent)) {
+        if (ent === 'grouped_inventory') {
+          const ws = wb.getWorksheet(cfg.name);
+          const parsed = ws ? parseGroupedInventorySheet(extractSheetRows(ws), ws) : null;
+          if (!parsed) continue;
+          const catId = ensureCat('ألواح رخام صناعي وكوريان', 'marble');
+          for (const sec of parsed.sections) {
+            const sumM = sec.items.reduce((a, x) => a + x.meters, 0);
+            const sumV = sec.items.reduce((a, x) => a + x.rowTotal, 0);
+            const avgP = sumM > 0 ? Number((sumV / sumM).toFixed(2)) : 0;
+            const boardCost = Number((avgP * 3.6).toFixed(2));
+            let bId = nameCache.get(norm(sec.brandName)) ?? null;
+            if (!bId) {
+              const prefix = sec.brandName.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 3) || 'BRD';
+              let genSku = `${prefix}-${String(res.boardsAdded + 1).padStart(2, '0')}`;
+              let nTry = 2;
+              while (skuCache.has(norm(genSku))) { genSku = `${prefix}-${String(res.boardsAdded + 1).padStart(2, '0')}-${nTry++}`; }
+              const firstColId = sec.items[0] ? ensureColor(sec.items[0].colorName) : null;
+              const mat = /خشب|wood|oak|بلوط/i.test(sec.brandName) ? 'wood' : 'marble';
+              const ins = live.insert(boards).values({
+                skuCode: genSku, name: sec.brandName, materialType: mat, categoryId: catId, colorId: firstColId,
+                lengthCm: 360, widthCm: 76, thicknessCm: 1.2, defaultCost: boardCost, defaultSellingPrice: boardCost,
+                pricePerMeter1d: avgP, openingBalance: Math.floor(sumM / 3.6), wholeQty: Math.floor(sumM / 3.6), reorderLevel: 5,
+              }).returning().get();
+              bId = ins.id; skuCache.set(norm(genSku), bId); nameCache.set(norm(sec.brandName), bId); res.boardsAdded += 1;
+            }
+            const parentReorder =
+              live.select({ reorderLevel: boards.reorderLevel }).from(boards).where(eq(boards.id, bId)).get()?.reorderLevel ?? 5;
+            const curVars = live.select().from(boardVariants).where(eq(boardVariants.boardId, bId)).all();
+            for (const item of sec.items) {
+              const cId = ensureColor(item.colorName);
+              const hit = curVars.find((v) => norm(v.variantName) === norm(item.colorName));
+              if (hit) {
+                const nextM = Number((hit.totalMeters + item.meters).toFixed(2));
+                live.update(boardVariants).set({ totalMeters: nextM }).where(eq(boardVariants.id, hit.id)).run();
+                hit.totalMeters = nextM;
+              } else {
+                const createdVar = live.insert(boardVariants).values({ boardId: bId, colorId: cId, variantName: item.colorName, totalMeters: item.meters, reorderLevelMeters: parentReorder }).returning().get();
+                curVars.push(createdVar);
+              }
+            }
+            syncBoardWholeFromVariants(live, bId);
+          }
+          continue;
+        }
         const rows = sheetData(cfg).filter((o) => !isSummaryRow(o));
         if (ent === 'colors') rows.forEach((o) => ensureColor(o.name || o.color || ''));
         if (ent === 'suppliers') rows.forEach((o) => ensureSup(o.name || o.supplier || '', o.phone, o.email, o.notes));

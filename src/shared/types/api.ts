@@ -173,6 +173,7 @@ export interface SdnApi {
       pattern: Omit<CustomPatternDef, 'id'> & { id?: string },
     ) => Promise<CustomPatternDef[]>;
     pickSwatchImage: () => Promise<string | null>;
+    saveProcessedSwatch: (dataUrl: string) => Promise<{ swatchUrl: string; filePath: string }>;
     listSuppliers: () => Promise<Supplier[]>;
     createSupplier: (data: {
       name: string;

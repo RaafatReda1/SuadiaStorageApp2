@@ -1,6 +1,7 @@
 import type { SmartFieldKey, SmartSheetEntity } from '../../shared/types/backup';
 
 export const ENTITY_OPTIONS: Array<{ id: SmartSheetEntity; label: string }> = [
+  { id: 'grouped_inventory', label: 'أصناف وألوان مجمّعة (جرد بالمتر)' },
   { id: 'boards', label: 'الأصناف والألواح' },
   { id: 'stock_in', label: 'حركة الوارد' },
   { id: 'stock_out', label: 'حركة المنصرف' },
@@ -25,7 +26,7 @@ export const FIELD_OPTIONS: Array<{ id: SmartFieldKey | ''; label: string }> = [
   { id: 'thicknessCm', label: 'السُمك (سم)' },
   { id: 'qty', label: 'الكمية / الرصيد' },
   { id: 'openingBalance', label: 'رصيد افتتاحي' },
-  { id: 'reorderLevel', label: 'حد إعادة الطلب' },
+  { id: 'reorderLevel', label: 'حد إعادة الطلب (متر)' },
   { id: 'cost', label: 'التكلفة' },
   { id: 'sellingPrice', label: 'سعر البيع' },
   { id: 'price1d', label: 'سعر المتر 1D' },

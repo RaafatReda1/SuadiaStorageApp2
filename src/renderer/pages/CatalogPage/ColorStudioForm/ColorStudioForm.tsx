@@ -1,4 +1,4 @@
-import { ImagePlus, Save, X } from 'lucide-react';
+import { ImageUp, Save, X } from 'lucide-react';
 import type { ColorSurface, CustomPatternDef, PatternType } from '../../../../shared/types/inventory';
 import { Button } from '../../../components/common/Button/Button';
 import { Input } from '../../../components/common/Input/Input';
@@ -26,7 +26,7 @@ export function ColorStudioForm(p: ColorStudioFormProps) {
       <div className={styles.previewCol}>
         <div className={styles.slabWrap}><SlabSvgSurface color={preview} height={134} /><div className={styles.overlay}><strong>{p.name || 'معاينة حية للوح'}</strong><span>{getPatternLabelAr(preview, p.customPatterns)}</span></div></div>
         <div className={styles.imgRow}>
-          <Button type="button" variant="secondary" size="sm" onClick={p.onPickImage}><ImagePlus size={14} /><span>{p.imgPath ? 'تغيير صورة العينة' : 'رفع صورة عينة حقيقية'}</span></Button>
+          <Button type="button" variant="secondary" size="sm" onClick={p.onPickImage}><ImageUp size={14} /><span>{p.imgPath ? 'تغيير / إعادة معالجة العينة' : 'رفع ومعالجة صورة حقيقية'}</span></Button>
           {p.imgPath && <Button type="button" variant="ghost" size="sm" onClick={p.onClearImage}><X size={14} /><span>إزالة</span></Button>}
         </div>
         <div className={styles.presets}>

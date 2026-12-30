@@ -15,17 +15,8 @@ import {
   auditLogs,
   staff,
 } from '../db/schema';
-import {
-  createStaff,
-  getCurrentUser,
-  listStaff,
-  login,
-  logout,
-  requireAuth,
-  requireRole,
-  updateMyAvatar,
-  updateStaff,
-} from '../services/authService';
+import { createStaff, getCurrentUser, listStaff, login, logout, requireAuth, requireRole, updateMyAvatar, updateStaff } from '../services/authService';
+import { resolveSwatchesDir, saveProcessedSwatchDataUrl } from '../services/swatchStorageService';
 import {
   createBoard,
   createCategory,
@@ -166,7 +157,7 @@ function getBundledExcelPath(): string | null {
 }
 
 export function registerIpcHandlers(): void {
-  const swatchesDir = path.join(app.getPath('userData'), 'swatches');
+  const swatchesDir = resolveSwatchesDir();
   const defaultBackupsDir = resolveConfiguredBackupsDir(
     resolveDefaultBackupsDir(getAppBaseDir(), app.getPath('userData')),
   );
@@ -329,6 +320,10 @@ export function registerIpcHandlers(): void {
       filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
     });
     return res.canceled ? null : res.filePaths[0] ?? null;
+  });
+  handleSafe('sdn:inventory:saveProcessedSwatch', (_e, dataUrl: string) => {
+    requireRole(['developer', 'admin', 'data_entry']);
+    return saveProcessedSwatchDataUrl(dataUrl);
   });
   ipcMain.handle('sdn:inventory:createSupplier', (_e, data) => {
     requireRole(['developer', 'admin', 'data_entry']);

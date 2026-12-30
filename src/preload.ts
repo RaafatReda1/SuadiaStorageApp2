@@ -33,6 +33,8 @@ const api: SdnApi = {
     saveCustomPattern: (pattern) =>
       ipcRenderer.invoke('sdn:inventory:saveCustomPattern', pattern),
     pickSwatchImage: () => ipcRenderer.invoke('sdn:inventory:pickSwatchImage'),
+    saveProcessedSwatch: (dataUrl) =>
+      ipcRenderer.invoke('sdn:inventory:saveProcessedSwatch', dataUrl),
     listSuppliers: () => ipcRenderer.invoke('sdn:inventory:listSuppliers'),
     createSupplier: (data) => ipcRenderer.invoke('sdn:inventory:createSupplier', data),
     listClients: () => ipcRenderer.invoke('sdn:inventory:listClients'),

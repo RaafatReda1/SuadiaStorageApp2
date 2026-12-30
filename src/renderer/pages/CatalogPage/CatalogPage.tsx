@@ -38,7 +38,7 @@ export function CatalogPage(p: CatalogPageProps) {
       </Card></div>
       <BoardHistoryModal board={histBoard} onClose={() => setHistBoard(null)} />
       <BoardRemainingModal board={calcBoard} onClose={() => setCalcBoard(null)} />
-      <EditBoardModal open={editState.open} board={editState.board} boards={p.boards} categories={p.categories} colors={p.colors} suppliers={p.suppliers} onClose={() => setEditState({ open: false, board: null })} onSaved={(m) => { p.onChanged(); p.onToast(m, 'ok'); }} onError={(m) => p.onToast(m, 'err')} />
+      <EditBoardModal open={editState.open} board={editState.board} boards={p.boards} categories={p.categories} colors={p.colors} suppliers={p.suppliers} onClose={() => setEditState({ open: false, board: null })} onSaved={(m) => { p.onChanged(); p.onToast(m, 'ok'); }} onError={(m) => p.onToast(m, 'err')} onColorAdded={p.onChanged} />
     </div>
   );
 }

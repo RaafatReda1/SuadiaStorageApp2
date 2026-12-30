@@ -13,18 +13,37 @@ interface PricingFieldsProps {
 
 export function PricingFields(p: PricingFieldsProps) {
   const [show2d, setShow2d] = useState(Boolean(p.price2d));
-  const boardM = p.boardLengthCm / 100;
-  const sell = Number(toLatinDigits(p.sellingPrice)) || 0;
-  const auto1d = sell > 0 && boardM > 0 ? Number((sell / boardM).toFixed(2)) : null;
+  const boardM = Math.max(0.1, p.boardLengthCm / 100);
+  const costVal = Number(toLatinDigits(p.cost)) || 0;
+  const sellVal = Number(toLatinDigits(p.sellingPrice)) || 0;
+  const costPerM = costVal > 0 ? String(Number((costVal / boardM).toFixed(2))) : '';
+  const sellPerM = p.price1d.trim() ? p.price1d : (sellVal > 0 ? String(Number((sellVal / boardM).toFixed(2))) : '');
+
+  const onCostPerM = (val: string) => {
+    const n = Number(toLatinDigits(val));
+    p.setCost(Number.isFinite(n) && n > 0 ? String(Number((n * boardM).toFixed(2))) : val.trim() ? p.cost : '');
+  };
+  const onSellPerM = (val: string) => {
+    p.setPrice1d(val);
+    const n = Number(toLatinDigits(val));
+    p.setSellingPrice(Number.isFinite(n) && n > 0 ? String(Number((n * boardM).toFixed(2))) : val.trim() ? p.sellingPrice : '');
+  };
+  const onSellBoard = (val: string) => {
+    p.setSellingPrice(val);
+    const n = Number(toLatinDigits(val));
+    p.setPrice1d(Number.isFinite(n) && n > 0 ? String(Number((n / boardM).toFixed(2))) : '');
+  };
+
   return (
     <div className={styles.wrap}>
       <div className={styles.grid}>
-        <Input label="تكلفة اللوح (ر.س) *" type="number" step="0.01" min="0.01" value={p.cost} onChange={(e) => p.setCost(e.target.value)} placeholder="300" required />
-        <Input label="سعر بيع اللوح (ر.س) *" type="number" step="0.01" min="0.01" value={p.sellingPrice} onChange={(e) => p.setSellingPrice(e.target.value)} placeholder="450" />
-        <Input label={auto1d ? `سعر المتر الطولي 1D * (تلقائي ≈ ${auto1d})` : 'سعر المتر الطولي 1D (ر.س) *'} type="number" step="0.01" min="0.01" value={p.price1d} onChange={(e) => p.setPrice1d(e.target.value)} placeholder={auto1d ? String(auto1d) : '150'} />
+        <Input label="تكلفة المتر (اختياري)" type="number" step="0.01" min="0" value={costPerM} onChange={(e) => onCostPerM(e.target.value)} placeholder="اختياري" />
+        <Input label="تكلفة اللوح (اختياري)" type="number" step="0.01" min="0" value={p.cost} onChange={(e) => p.setCost(e.target.value)} placeholder="اختياري" />
+        <Input label="سعر بيع المتر 1D (اختياري)" type="number" step="0.01" min="0" value={sellPerM} onChange={(e) => onSellPerM(e.target.value)} placeholder="اختياري" />
+        <Input label="سعر بيع اللوح (اختياري)" type="number" step="0.01" min="0" value={p.sellingPrice} onChange={(e) => onSellBoard(e.target.value)} placeholder="اختياري" />
         {show2d && <Input label="سعر المتر² 2D (اختياري)" type="number" step="0.01" min="0" value={p.price2d} onChange={(e) => p.setPrice2d(e.target.value)} placeholder="اختياري" />}
       </div>
-      {!show2d && <button type="button" className={styles.optBtn} onClick={() => setShow2d(true)}>+ إضافة سعر مساحة 2D (اختياري للقص الثنائي)</button>}
+      {!show2d && <button type="button" className={styles.optBtn} onClick={() => setShow2d(true)}>+ إضافة سعر مساحة 2D (اختياري)</button>}
     </div>
   );
 }

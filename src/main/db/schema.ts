@@ -85,7 +85,7 @@ export const boards = sqliteTable('boards', {
   pricePerSqm2d: real('price_per_sqm_2d'),
   openingBalance: integer('opening_balance').notNull().default(0),
   wholeQty: integer('whole_qty').notNull().default(0),
-  reorderLevel: integer('reorder_level').notNull().default(5),
+  reorderLevel: real('reorder_level').notNull().default(5),
   createdAt: text('created_at')
     .notNull()
     .default(sql`(datetime('now'))`),
@@ -99,6 +99,7 @@ export const boardVariants = sqliteTable('board_variants', {
   colorId: integer('color_id').references(() => colors.id),
   variantName: text('variant_name').notNull(),
   totalMeters: real('total_meters').notNull().default(0),
+  reorderLevelMeters: real('reorder_level_meters').notNull().default(5),
   createdAt: text('created_at')
     .notNull()
     .default(sql`(datetime('now'))`),

@@ -28,8 +28,8 @@ export function getDashboardSummary(): DashboardSummary {
   const totalInventorySellingValue = Number(boards.reduce((s, b) => s + b.wholeQty * b.defaultSellingPrice, 0).toFixed(2));
   const predictedInventoryProfit = Number((totalInventorySellingValue - totalInventoryValue).toFixed(2));
   const predictedInventoryMarginPct = totalInventorySellingValue > 0 ? Number(((predictedInventoryProfit / totalInventorySellingValue) * 100).toFixed(1)) : 0;
-  const lowStockBoards = boards.filter((b) => b.status === 'منخفض - اطلب' || b.status === 'نفذ');
-  const lowStockCount = boards.filter((b) => b.status === 'منخفض - اطلب').length;
+  const lowStockBoards = boards.filter((b) => b.status === 'منخفض - اطلب' || b.status === 'نفذ' || b.lowStockVariantsCount > 0);
+  const lowStockCount = boards.filter((b) => b.status === 'منخفض - اطلب' || b.lowStockVariantsCount > 0).length;
   const outOfStockCount = boards.filter((b) => b.status === 'نفذ').length;
 
   const totalPurchases = Number(ins.reduce((s, r) => s + r.totalCost, 0).toFixed(2));

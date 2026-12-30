@@ -1,12 +1,13 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, protocol } from 'electron';
 import started from 'electron-squirrel-startup';
 import { closeAllDatabases, initLiveDatabase } from './main/db/connection';
 import { seedInitialData } from './main/db/seed';
 import { registerIpcHandlers } from './main/ipc/registerIpc';
 import { registerInstallerIpc } from './main/ipc/registerInstallerIpc';
+import { SWATCH_PROTOCOL, readSwatchFile } from './main/services/swatchStorageService';
 import { markBootStep } from './main/services/bootStatus';
 import { getAppPreferences, resolveConfiguredBackupsDir } from './main/services/appPreferencesService';
 import { createFilteredBackup, resolveDefaultBackupsDir } from './main/services/backupService';
@@ -23,6 +24,18 @@ function getArgValue(prefix: string): string | null {
 if (started) {
   app.quit();
 }
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: SWATCH_PROTOCOL,
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+    },
+  },
+]);
 
 process.on('uncaughtException', (err) => {
   recordAppError({
@@ -171,6 +184,19 @@ app.whenReady().then(async () => {
   if (process.platform === 'win32') {
     app.setAppUserModelId('com.sdn.storage');
   }
+  protocol.handle(SWATCH_PROTOCOL, (request) => {
+    const file = readSwatchFile(request.url);
+    if (!file) {
+      return new Response('Not found', { status: 404 });
+    }
+    return new Response(new Uint8Array(file.buffer), {
+      status: 200,
+      headers: {
+        'Content-Type': file.mimeType,
+        'Cache-Control': 'public, max-age=31536000',
+      },
+    });
+  });
   const setupMode = IS_UNINSTALL_MODE ? 'uninstall' : IS_INSTALLER_MODE ? 'installer' : 'app';
   if (setupMode !== 'app') {
     await createWindow(setupMode);

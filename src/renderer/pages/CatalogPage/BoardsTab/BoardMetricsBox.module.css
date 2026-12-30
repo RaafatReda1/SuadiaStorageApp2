@@ -1,0 +1,26 @@
+.box {
+  display: flex; flex-direction: column; gap: 7px; padding: 8px 9px; margin-top: 2px;
+  border-radius: var(--radius-sm); background: var(--bg-surface); border: 1px solid var(--border-subtle);
+}
+.stockStrip {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  padding-bottom: 6px; border-bottom: 1px dashed var(--border-subtle);
+}
+.stockStrip > div { display: flex; flex-direction: column; gap: 1px; }
+.stockStrip span { font-size: 0.62rem; color: var(--text-muted); font-weight: 600; }
+.stockStrip strong { font-size: 0.76rem; color: var(--text-primary); font-weight: 800; }
+.lime { color: var(--sdn-lime-text) !important; font-size: 0.86rem !important; }
+
+.priceGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.col { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-inline-end: 7px; border-inline-end: 1px solid var(--border-subtle); }
+.col:last-child { padding-inline-end: 0; border-inline-end: none; }
+.colHead { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 1px; }
+.colHead span { font-size: 0.63rem; font-weight: 800; color: var(--text-secondary); }
+.colHead em { font-style: normal; font-size: 0.6rem; font-weight: 800; padding: 1px 5px; border-radius: 999px; }
+.mOk { background: var(--status-ok-bg); color: var(--status-ok-text); }
+.mErr { background: var(--status-err-bg); color: var(--status-err-text); }
+
+.pRow { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.68rem; }
+.pRow span { color: var(--text-muted); }
+.pRow strong { color: var(--text-primary); font-weight: 700; white-space: nowrap; }
+.ok { color: var(--status-ok-text) !important; font-weight: 800 !important; }

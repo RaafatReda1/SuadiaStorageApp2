@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { desc, eq } from 'drizzle-orm';
 import { getLiveDb, getReadDb, getWriteDb, getWriteSqlite } from '../db/connection';
 import {
@@ -15,6 +14,7 @@ import {
   suppliers,
 } from '../db/schema';
 import { writeAuditLog } from '../db/helpers';
+import { SWATCH_PROTOCOL, copyExternalFileToSwatch } from './swatchStorageService';
 import {
   adjustVariantMeters,
   ensureDefaultVariant,
@@ -54,19 +54,22 @@ import type {
 } from '../../shared/types/movements';
 import type { InquiryFilter, InquiryResult } from '../../shared/types/reports';
 
-function computeStatus(wholeQty: number, partialCount: number, totalMeters: number, reorder: number): StockStatus {
+function computeStatus(wholeQty: number, partialCount: number, totalMeters: number, reorderMeters: number): StockStatus {
   if (wholeQty + partialCount <= 0 && totalMeters <= 0.01) return 'نفذ';
-  if (wholeQty <= reorder) return 'منخفض - اطلب';
+  if (totalMeters <= reorderMeters + 1e-6) return 'منخفض - اطلب';
   return 'متوفر';
 }
 
 function mapVariant(
   row: typeof boardVariants.$inferSelect,
   boardLengthCm: number,
+  boardReorderLevel: number,
   colorMap: Map<number, ColorSurface>,
 ): BoardVariantStock {
   const singleM = boardLengthCm / 100;
   const totalMeters = Number(Math.max(0, row.totalMeters).toFixed(2));
+  const reorderMeters = Number(Math.max(0, row.reorderLevelMeters ?? boardReorderLevel ?? 5).toFixed(2));
+  const isLowStock = totalMeters <= reorderMeters + 1e-6;
   const wholeBoardsEquiv = singleM > 0 ? Math.floor((totalMeters + 1e-6) / singleM) : 0;
   const remainderMeters = singleM > 0 ? Number(Math.max(0, totalMeters - wholeBoardsEquiv * singleM).toFixed(2)) : totalMeters;
   return {
@@ -76,6 +79,8 @@ function mapVariant(
     color: row.colorId ? colorMap.get(row.colorId) ?? null : null,
     variantName: row.variantName,
     totalMeters,
+    reorderMeters,
+    isLowStock,
     wholeBoardsEquiv,
     remainderMeters,
   };
@@ -172,7 +177,7 @@ export function listBoards(): BoardWithStock[] {
       .map(mapPiece);
     const variants = allVariants
       .filter((v) => v.boardId === b.id)
-      .map((v) => mapVariant(v, b.lengthCm, colorMap));
+      .map((v) => mapVariant(v, b.lengthCm, b.reorderLevel, colorMap));
     const totalIn = allIn
       .filter((r) => r.boardId === b.id)
       .reduce((acc, r) => acc + r.qty, 0);
@@ -206,18 +211,23 @@ export function listBoards(): BoardWithStock[] {
       singleLengthM > 0
         ? Number(((totalAvailableMeters1d / singleLengthM) * b.defaultCost).toFixed(2))
         : Number((wholeQtyComputed * b.defaultCost).toFixed(2));
+    const baseColor = b.colorId ? colorMap.get(b.colorId) ?? null : null;
+    const sameNamedPhoto = baseColor && baseColor.patternType !== 'custom_image'
+      ? variants.find((v) => v.color?.patternType === 'custom_image' && v.color.swatchImagePath && normArSearch(v.variantName) === normArSearch(baseColor.primaryName))?.color ?? null
+      : null;
     return {
       ...b,
       wholeQty: wholeQtyComputed,
       materialType: b.materialType as MaterialType,
       categoryName: b.categoryId ? catMap.get(b.categoryId) ?? 'غير مصنف' : 'غير مصنف',
-      color: b.colorId ? colorMap.get(b.colorId) ?? null : variants[0]?.color ?? null,
+      color: sameNamedPhoto ?? baseColor ?? variants[0]?.color ?? null,
       supplierName: b.primarySupplierId
         ? supMap.get(b.primarySupplierId) ?? 'غير محدد'
         : 'غير محدد',
       variants,
       partialPieces,
       partialCount: partialPieces.length,
+      lowStockVariantsCount: variants.filter((v) => v.isLowStock).length,
       totalAvailableSqm,
       totalAvailableMeters1d,
       totalIn,
@@ -388,17 +398,13 @@ export function createColor(
 ): ColorSurface {
   const db = getWriteDb();
   let savedPath: string | null = null;
-  if (payload.swatchImageSourcePath && fs.existsSync(payload.swatchImageSourcePath)) {
-    fs.mkdirSync(swatchesDir, { recursive: true });
-    const ext = path.extname(payload.swatchImageSourcePath) || '.png';
-    const fileName = `swatch-${Date.now()}${ext}`;
-    const dest = path.join(swatchesDir, fileName);
-    fs.copyFileSync(payload.swatchImageSourcePath, dest);
-    const mime = ext.toLowerCase() === '.jpg' || ext.toLowerCase() === '.jpeg'
-      ? 'image/jpeg'
-      : 'image/png';
-    const b64 = fs.readFileSync(dest).toString('base64');
-    savedPath = `data:${mime};base64,${b64}`;
+  const src = payload.swatchImageSourcePath?.trim();
+  if (src) {
+    if (src.startsWith(`${SWATCH_PROTOCOL}://`)) {
+      savedPath = src;
+    } else if (fs.existsSync(src)) {
+      savedPath = copyExternalFileToSwatch(src, swatchesDir);
+    }
   }
   const row = db
     .insert(colors)
@@ -471,6 +477,62 @@ export function createClient(data: {
   return { ...row, clientType: row.clientType as ClientType };
 }
 
+function applyBoardVariantsInput(
+  db: ReturnType<typeof getWriteDb>,
+  sqlite: ReturnType<typeof getWriteSqlite>,
+  boardId: number,
+  variantsInput: import('../../shared/types/inventory').BoardVariantInput[],
+): void {
+  const existing = db.select().from(boardVariants).where(eq(boardVariants.boardId, boardId)).all();
+  const allColors = db.select().from(colors).all();
+  const keepIds = new Set(variantsInput.map((v) => v.id).filter((x): x is number => typeof x === 'number' && x > 0));
+
+  for (const old of existing) {
+    if (!keepIds.has(old.id)) {
+      sqlite.prepare('UPDATE stock_in SET variant_id = NULL WHERE variant_id = ?').run(old.id);
+      sqlite.prepare('UPDATE stock_out SET variant_id = NULL WHERE variant_id = ?').run(old.id);
+      db.delete(boardVariants).where(eq(boardVariants.id, old.id)).run();
+    }
+  }
+
+  const parentReorder =
+    db.select({ reorderLevel: boards.reorderLevel }).from(boards).where(eq(boards.id, boardId)).get()?.reorderLevel ?? 5;
+  for (const item of variantsInput) {
+    const cleanName = item.variantName.trim();
+    if (!cleanName) continue;
+    const meters = Math.max(0, Number((Number(item.totalMeters) || 0).toFixed(2)));
+    const reorder = Math.max(0, Number((Number(item.reorderMeters ?? parentReorder) || 0).toFixed(2)));
+    let colId = item.colorId ?? null;
+    if (!colId) {
+      const matched = allColors.find((c) => normArSearch(c.primaryName) === normArSearch(cleanName));
+      if (matched) {
+        colId = matched.id;
+      } else {
+        const created = db
+          .insert(colors)
+          .values({ primaryName: cleanName, baseHex: item.baseHex && /^#[0-9a-f]{6}$/i.test(item.baseHex) ? item.baseHex : '#d8dad3', patternType: 'solid' })
+          .returning()
+          .get();
+        allColors.push(created);
+        colId = created.id;
+      }
+    } else if (item.baseHex && /^#[0-9a-f]{6}$/i.test(item.baseHex)) {
+      db.update(colors).set({ baseHex: item.baseHex }).where(eq(colors.id, colId)).run();
+    }
+    if (item.id && keepIds.has(item.id)) {
+      db.update(boardVariants)
+        .set({ variantName: cleanName, colorId: colId, totalMeters: meters, reorderLevelMeters: reorder, updatedAt: new Date().toISOString() })
+        .where(eq(boardVariants.id, item.id))
+        .run();
+    } else {
+      db.insert(boardVariants)
+        .values({ boardId, colorId: colId, variantName: cleanName, totalMeters: meters, reorderLevelMeters: reorder })
+        .run();
+    }
+  }
+  syncBoardWholeFromVariants(db, boardId);
+}
+
 export function createBoard(
   payload: CreateBoardPayload,
   staffId: number | null,
@@ -481,50 +543,60 @@ export function createBoard(
   if ((payload.lengthCm ?? 0) <= 0 || (payload.widthCm ?? 0) <= 0) {
     throw new Error('الطول والعرض يجب أن يكونا أكبر من صفر');
   }
-  if (!Number.isFinite(payload.defaultCost) || payload.defaultCost <= 0) {
-    throw new Error('سعر التكلفة مطلوب ويجب أن يكون أكبر من صفر');
+  if (!Number.isFinite(payload.defaultCost) || payload.defaultCost < 0) {
+    throw new Error('سعر التكلفة لا يمكن أن يكون سالباً');
   }
   const effSell = payload.defaultSellingPrice > 0
     ? payload.defaultSellingPrice
     : (payload.pricePerMeter1d && payload.pricePerMeter1d > 0 ? Number((payload.pricePerMeter1d * (payload.lengthCm / 100)).toFixed(2)) : 0);
-  if (effSell <= 0 && !(payload.pricePerMeter1d && payload.pricePerMeter1d > 0)) {
-    throw new Error('سعر البيع أو سعر المتر الطولي 1D مطلوب');
+  if (effSell < 0) {
+    throw new Error('سعر البيع لا يمكن أن يكون سالباً');
   }
   const db = getWriteDb();
-  const inserted = db
-    .insert(boards)
-    .values({
-      skuCode: payload.skuCode.trim().toUpperCase(),
-      name: payload.name.trim(),
-      materialType: payload.materialType,
-      categoryId: payload.categoryId,
-      colorId: payload.colorId,
-      primarySupplierId: payload.primarySupplierId,
-      lengthCm: payload.lengthCm,
-      widthCm: payload.widthCm,
-      thicknessCm: payload.thicknessCm,
-      defaultCost: payload.defaultCost,
-      defaultSellingPrice: effSell,
-      pricePerMeter1d: payload.pricePerMeter1d ?? null,
-      pricePerSqm2d: payload.pricePerSqm2d ?? null,
-      openingBalance: payload.openingBalance ?? 0,
-      wholeQty: payload.openingBalance ?? 0,
-      reorderLevel: payload.reorderLevel ?? 5,
-    })
-    .returning()
-    .get();
+  const sqlite = getWriteSqlite();
+  let createdId = 0;
 
-  writeAuditLog({
-    staffId,
-    action: 'board_create',
-    entityType: 'boards',
-    entityId: inserted.id,
-    summaryAr: `إضافة صنف جديد: ${inserted.name} (${inserted.skuCode})`,
-  });
+  sqlite.transaction(() => {
+    const inserted = db
+      .insert(boards)
+      .values({
+        skuCode: payload.skuCode.trim().toUpperCase(),
+        name: payload.name.trim(),
+        materialType: payload.materialType,
+        categoryId: payload.categoryId,
+        colorId: payload.colorId,
+        primarySupplierId: payload.primarySupplierId,
+        lengthCm: payload.lengthCm,
+        widthCm: payload.widthCm,
+        thicknessCm: payload.thicknessCm,
+        defaultCost: payload.defaultCost,
+        defaultSellingPrice: effSell,
+        pricePerMeter1d: payload.pricePerMeter1d ?? null,
+        pricePerSqm2d: payload.pricePerSqm2d ?? null,
+        openingBalance: payload.openingBalance ?? 0,
+        wholeQty: payload.openingBalance ?? 0,
+        reorderLevel: payload.reorderLevel ?? 5,
+      })
+      .returning()
+      .get();
+    createdId = inserted.id;
 
-  ensureDefaultVariant(db, inserted.id);
+    if (payload.variants && payload.variants.some((v) => v.variantName.trim())) {
+      applyBoardVariantsInput(db, sqlite, inserted.id, payload.variants);
+    } else {
+      ensureDefaultVariant(db, inserted.id);
+    }
 
-  const found = listBoards().find((b) => b.id === inserted.id);
+    writeAuditLog({
+      staffId,
+      action: 'board_create',
+      entityType: 'boards',
+      entityId: inserted.id,
+      summaryAr: `إضافة صنف جديد: ${inserted.name} (${inserted.skuCode})`,
+    });
+  })();
+
+  const found = listBoards().find((b) => b.id === createdId);
   if (!found) throw new Error('تعذر تحميل الصنف بعد إنشائه');
   return found;
 }
@@ -535,6 +607,7 @@ export function updateBoard(
   staffId: number | null,
 ): BoardWithStock {
   const db = getWriteDb();
+  const sqlite = getWriteSqlite();
   const updates: Partial<typeof boards.$inferInsert> = {};
   if (payload.skuCode !== undefined) updates.skuCode = payload.skuCode.trim().toUpperCase();
   if (payload.name !== undefined) updates.name = payload.name.trim();
@@ -551,17 +624,23 @@ export function updateBoard(
   if (payload.pricePerSqm2d !== undefined) updates.pricePerSqm2d = payload.pricePerSqm2d;
   if (payload.reorderLevel !== undefined) updates.reorderLevel = payload.reorderLevel;
 
-  db.update(boards).set(updates).where(eq(boards.id, id)).run();
-  if (payload.lengthCm !== undefined) {
-    syncBoardWholeFromVariants(db, id);
-  }
-  writeAuditLog({
-    staffId,
-    action: 'board_update',
-    entityType: 'boards',
-    entityId: id,
-    summaryAr: `تعديل بيانات الصنف رقم ${id}`,
-  });
+  sqlite.transaction(() => {
+    if (Object.keys(updates).length > 0) {
+      db.update(boards).set(updates).where(eq(boards.id, id)).run();
+    }
+    if (payload.variants !== undefined) {
+      applyBoardVariantsInput(db, sqlite, id, payload.variants);
+    } else if (payload.lengthCm !== undefined) {
+      syncBoardWholeFromVariants(db, id);
+    }
+    writeAuditLog({
+      staffId,
+      action: 'board_update',
+      entityType: 'boards',
+      entityId: id,
+      summaryAr: `تعديل بيانات الصنف رقم ${id}`,
+    });
+  })();
   const found = listBoards().find((b) => b.id === id);
   if (!found) throw new Error('الصنف غير موجود');
   return found;
@@ -635,8 +714,8 @@ export function recordStockIn(
   if (!payload.supplierId) {
     throw new Error('يرجى اختيار المورد أو إضافته لإتمام حركة الوارد');
   }
-  if (!Number.isFinite(payload.cost) || payload.cost <= 0) {
-    throw new Error('تكلفة اللوح مطلوبة ويجب أن تكون أكبر من صفر ر.س');
+  if (!Number.isFinite(payload.cost) || payload.cost < 0) {
+    throw new Error('تكلفة اللوح لا يمكن أن تكون سالبة');
   }
 
   let createdRecordId = 0;
@@ -686,8 +765,8 @@ export function recordStockIn(
     const effSellIn = payload.sellingPrice > 0
       ? payload.sellingPrice
       : (payload.pricePerMeter1d && payload.pricePerMeter1d > 0 && singleM > 0 ? Number((payload.pricePerMeter1d * singleM).toFixed(2)) : boardRow.defaultSellingPrice);
-    if (effSellIn <= 0 && !(payload.pricePerMeter1d && payload.pricePerMeter1d > 0)) {
-      throw new Error('يرجى إدخال سعر البيع أو سعر المتر الطولي 1D أكبر من صفر');
+    if (effSellIn < 0) {
+      throw new Error('سعر البيع لا يمكن أن يكون سالباً');
     }
     const baseOpCode = generateMovementCode('IN', 'in');
     let lineIndex = 0;

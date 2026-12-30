@@ -1,0 +1,11 @@
+.wrap { display: flex; flex-direction: column; gap: 14px; }
+.err {
+  padding: 8px 12px; border-radius: 8px; background: var(--status-err-bg);
+  color: var(--status-err-text); font-size: 0.76rem; font-weight: 600;
+}
+.foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding-top: 10px; border-top: 1px solid var(--border-subtle);
+}
+.storageHint { display: inline-flex; align-items: center; gap: 6px; font-size: 0.71rem; color: var(--text-muted); }
+.btns { display: flex; gap: 8px; margin-inline-start: auto; }

@@ -43,6 +43,7 @@ export interface BackupModeState {
 export type BusinessImportMode = 'merge' | 'replace';
 
 export type SmartSheetEntity =
+  | 'grouped_inventory'
   | 'boards'
   | 'stock_in'
   | 'stock_out'

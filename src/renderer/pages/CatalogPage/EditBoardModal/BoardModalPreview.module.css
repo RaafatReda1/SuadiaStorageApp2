@@ -1,0 +1,11 @@
+.preview { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: var(--radius-sm); background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.camBtn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sdn-lime) 55%, transparent); background: var(--sdn-lime-soft);
+  color: var(--sdn-lime-text); font-size: 0.72rem; font-weight: 700; cursor: pointer;
+}
+.camBtn:hover { background: var(--sdn-lime); color: #10170a; }
+.marginTag { font-size: var(--text-xs); color: var(--text-secondary); }
+.ok { color: var(--status-ok-text); }
+.err { color: var(--status-err-text); }

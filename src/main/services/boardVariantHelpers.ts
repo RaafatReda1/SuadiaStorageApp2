@@ -30,6 +30,7 @@ export function ensureDefaultVariant(db: Db, boardId: number): typeof boardVaria
       colorId: b.colorId,
       variantName: col?.primaryName ?? b.name,
       totalMeters: initialMeters,
+      reorderLevelMeters: b.reorderLevel ?? 5,
     })
     .returning()
     .get();
@@ -49,7 +50,14 @@ export function findOrCreateVariant(
 ): typeof boardVariants.$inferSelect {
   if (params.variantId) {
     const found = db.select().from(boardVariants).where(eq(boardVariants.id, params.variantId)).get();
-    if (found && found.boardId === params.boardId) return found;
+    if (found && found.boardId === params.boardId) {
+      if (params.newColor?.swatchImageSourcePath) {
+        const col = params.createColorFn(params.newColor, params.swatchesDir);
+        db.update(boardVariants).set({ colorId: col.id, updatedAt: new Date().toISOString() }).where(eq(boardVariants.id, found.id)).run();
+        return { ...found, colorId: col.id };
+      }
+      return found;
+    }
   }
 
   let colorId = params.colorId ?? null;
@@ -64,7 +72,13 @@ export function findOrCreateVariant(
   const allVars = db.select().from(boardVariants).where(eq(boardVariants.boardId, params.boardId)).all();
   if (variantName) {
     const match = allVars.find((v) => v.variantName.trim().toLowerCase() === variantName.toLowerCase());
-    if (match) return match;
+    if (match) {
+      if (colorId && params.newColor?.swatchImageSourcePath) {
+        db.update(boardVariants).set({ colorId, updatedAt: new Date().toISOString() }).where(eq(boardVariants.id, match.id)).run();
+        return { ...match, colorId };
+      }
+      return match;
+    }
   } else if (colorId) {
     const match = allVars.find((v) => v.colorId === colorId);
     if (match) return match;
@@ -72,15 +86,21 @@ export function findOrCreateVariant(
     return allVars[0];
   }
 
+  const parentBoard = db.select().from(boards).where(eq(boards.id, params.boardId)).get();
   if (!variantName) {
     const col = colorId ? db.select().from(colors).where(eq(colors.id, colorId)).get() : null;
-    const b = db.select().from(boards).where(eq(boards.id, params.boardId)).get();
-    variantName = col?.primaryName ?? b?.name ?? 'أساسي';
+    variantName = col?.primaryName ?? parentBoard?.name ?? 'أساسي';
   }
 
   return db
     .insert(boardVariants)
-    .values({ boardId: params.boardId, colorId, variantName, totalMeters: 0 })
+    .values({
+      boardId: params.boardId,
+      colorId,
+      variantName,
+      totalMeters: 0,
+      reorderLevelMeters: parentBoard?.reorderLevel ?? 5,
+    })
     .returning()
     .get();
 }
@@ -102,11 +122,12 @@ export function adjustVariantMeters(db: Db, variantId: number, deltaMeters: numb
 
 export function backfillMissingVariants(sqlite: { exec: (sql: string) => unknown }): void {
   sqlite.exec(`
-    INSERT INTO board_variants (board_id, color_id, variant_name, total_meters)
+    INSERT INTO board_variants (board_id, color_id, variant_name, total_meters, reorder_level_meters)
     SELECT b.id, b.color_id, COALESCE(c.primary_name, b.name),
       ROUND(COALESCE(b.whole_qty, 0) * (b.length_cm / 100.0) + COALESCE((
         SELECT SUM(bp.remaining_length_cm / 100.0) FROM board_pieces bp WHERE bp.board_id = b.id AND bp.status = 'partial'
-      ), 0), 2)
+      ), 0), 2),
+      COALESCE(b.reorder_level, 5)
     FROM boards b
     LEFT JOIN colors c ON c.id = b.color_id
     WHERE NOT EXISTS (SELECT 1 FROM board_variants bv WHERE bv.board_id = b.id);

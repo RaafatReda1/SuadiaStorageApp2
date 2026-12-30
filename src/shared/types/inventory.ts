@@ -145,6 +145,8 @@ export interface BoardVariantStock {
   color: ColorSurface | null;
   variantName: string;
   totalMeters: number;
+  reorderMeters: number;
+  isLowStock: boolean;
   wholeBoardsEquiv: number;
   remainderMeters: number;
 }
@@ -156,6 +158,7 @@ export interface BoardWithStock extends BoardCatalogItem {
   variants: BoardVariantStock[];
   partialPieces: BoardPiece[];
   partialCount: number;
+  lowStockVariantsCount: number;
   totalAvailableSqm: number;
   totalAvailableMeters1d: number;
   totalIn: number;
@@ -174,6 +177,15 @@ export interface CreateColorPayload {
   swatchImageSourcePath?: string | null;
 }
 
+export interface BoardVariantInput {
+  id?: number;
+  variantName: string;
+  colorId?: number | null;
+  baseHex?: string;
+  totalMeters: number;
+  reorderMeters?: number;
+}
+
 export interface CreateBoardPayload {
   skuCode: string;
   name: string;
@@ -190,4 +202,5 @@ export interface CreateBoardPayload {
   pricePerSqm2d?: number | null;
   openingBalance?: number;
   reorderLevel?: number;
+  variants?: BoardVariantInput[];
 }

@@ -1,0 +1,20 @@
+.dropzone {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; min-height: 230px; padding: 28px 20px; text-align: center;
+  border-radius: var(--radius-md); border: 2px dashed var(--border-strong);
+  background: radial-gradient(circle at top, color-mix(in srgb, var(--sdn-lime) 10%, transparent), var(--bg-surface-alt));
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.active { border-color: var(--sdn-lime); background: color-mix(in srgb, var(--sdn-lime) 14%, var(--bg-surface-alt)); }
+.iconBox {
+  width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center;
+  background: var(--sdn-lime-soft); color: var(--sdn-lime-text);
+  border: 1px solid color-mix(in srgb, var(--sdn-lime) 45%, transparent);
+}
+.dropzone strong { font-size: var(--text-md); color: var(--text-primary); }
+.dropzone p { margin: 0; font-size: var(--text-xs); color: var(--text-secondary); max-width: 440px; line-height: 1.7; }
+.badges { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.badges span {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
+  background: var(--bg-surface); border: 1px solid var(--border-subtle); font-size: 0.69rem; color: var(--text-muted); font-weight: 600;
+}

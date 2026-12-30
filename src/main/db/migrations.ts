@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS board_variants (
   color_id INTEGER REFERENCES colors(id),
   variant_name TEXT NOT NULL,
   total_meters REAL NOT NULL DEFAULT 0,
+  reorder_level_meters REAL NOT NULL DEFAULT 5,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -203,12 +204,28 @@ export function runMigrations(sqlite: Database.Database): void {
   if (!outCols.some((c) => c.name === 'meters_qty')) {
     sqlite.exec('ALTER TABLE stock_out ADD COLUMN meters_qty REAL');
   }
+  const varCols = sqlite.pragma('table_info(board_variants)') as { name: string }[];
+  if (!varCols.some((c) => c.name === 'reorder_level_meters')) {
+    sqlite.exec('ALTER TABLE board_variants ADD COLUMN reorder_level_meters REAL NOT NULL DEFAULT 5');
+  }
+  const inhFlag = sqlite
+    .prepare("SELECT value FROM app_settings WHERE key = 'variants_reorder_inherited_v1'")
+    .get() as { value: string } | undefined;
+  if (!inhFlag) {
+    sqlite.exec(`
+      UPDATE board_variants
+      SET reorder_level_meters = COALESCE((SELECT b.reorder_level FROM boards b WHERE b.id = board_variants.board_id), 5)
+      WHERE reorder_level_meters = 3;
+      INSERT OR REPLACE INTO app_settings (key, value) VALUES ('variants_reorder_inherited_v1', '1');
+    `);
+  }
   sqlite.exec(`
-    INSERT INTO board_variants (board_id, color_id, variant_name, total_meters)
+    INSERT INTO board_variants (board_id, color_id, variant_name, total_meters, reorder_level_meters)
     SELECT b.id, b.color_id, COALESCE(c.primary_name, b.name),
       ROUND(COALESCE(b.whole_qty, 0) * (b.length_cm / 100.0) + COALESCE((
         SELECT SUM(bp.remaining_length_cm / 100.0) FROM board_pieces bp WHERE bp.board_id = b.id AND bp.status = 'partial'
-      ), 0), 2)
+      ), 0), 2),
+      COALESCE(b.reorder_level, 5)
     FROM boards b
     LEFT JOIN colors c ON c.id = b.color_id
     WHERE NOT EXISTS (SELECT 1 FROM board_variants bv WHERE bv.board_id = b.id);

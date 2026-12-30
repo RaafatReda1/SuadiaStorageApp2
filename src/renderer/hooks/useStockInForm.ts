@@ -6,7 +6,8 @@ import { suggestNextBatch, suggestNextInvoice, suggestNextSku } from '../utils/s
 import { toLatinDigits } from '../utils/toLatinDigits';
 
 export interface StockInVariantDraft {
-  key: string; existingVariantId: number | null; variantName: string; baseHex: string; amount: string;
+  key: string; existingVariantId: number | null; variantName: string; baseHex: string;
+  secondaryHex?: string; swatchUrl?: string | null; amount: string;
 }
 
 const mkDraft = (name = '', hex = '#c53030', amt = '2', id: number | null = null): StockInVariantDraft => ({
@@ -16,7 +17,7 @@ const mkDraft = (name = '', hex = '#c53030', amt = '2', id: number | null = null
 export function useStockInForm(reloadKey: number, onSuccess: () => void) {
   const [records, setRecords] = useState<StockInRecord[]>([]);
   const [mode, setMode] = useState<'existing' | 'new'>('existing');
-  const [inputUnit, setInputUnit] = useState<'boards' | 'meters'>('boards');
+  const [inputUnit, setInputUnit] = useState<'boards' | 'meters'>('meters');
   const [boardId, setBoardId] = useState('');
   const [supplierId, setSupplierId] = useState('');
   const [movementDate, setMovementDate] = useState(new Date().toISOString().slice(0, 10));
@@ -31,8 +32,8 @@ export function useStockInForm(reloadKey: number, onSuccess: () => void) {
   const [boardName, setBoardName] = useState('');
   const [materialType, setMaterialTypeState] = useState<MaterialType>('wood');
   const [categoryId, setCategoryId] = useState('');
-  const [lengthCm, setLengthCm] = useState('300');
-  const [widthCm, setWidthCm] = useState('120');
+  const [lengthCm, setLengthCm] = useState('360');
+  const [widthCm, setWidthCm] = useState('76');
   const [thicknessCm, setThicknessCm] = useState('1.8');
   const [reorderLevel, setReorderLevel] = useState('5');
   const [patternType, setPatternType] = useState<PatternType>('linear_grain');
@@ -73,20 +74,27 @@ export function useStockInForm(reloadKey: number, onSuccess: () => void) {
     const valid = variantRows.filter((r) => n(r.amount) > 0);
     if (valid.length === 0) throw new Error('يرجى إدخال كمية أو أمتار موجبة لمتغير واحد على الأقل');
     if (valid.some((r) => !r.variantName.trim())) throw new Error('يرجى إدخال اسم كل لون مدخل');
-    const costVal = n(cost);
-    if (costVal <= 0) throw new Error('تكلفة اللوح مطلوبة ويجب أن تكون أكبر من صفر ر.س');
+    const costVal = Math.max(0, n(cost));
     const selBoard = allBoards.find((b) => String(b.id) === boardId);
     const boardM = (selBoard ? selBoard.lengthCm : n(lengthCm) || 300) / 100;
     const p1d = optN(price1d);
     const sellVal = n(sellingPrice) > 0 ? n(sellingPrice) : (p1d && p1d > 0 ? Number((p1d * boardM).toFixed(2)) : 0);
-    if (sellVal <= 0 && (!p1d || p1d <= 0)) throw new Error('يرجى إدخال سعر بيع اللوح أو سعر المتر الطولي 1D أكبر من صفر');
+    if (n(cost) < 0 || sellVal < 0) throw new Error('التكلفة وسعر البيع لا يمكن أن يكونا قيمتين سالبتين');
     lockRef.current = true;
     setSubmitting(true);
     try {
       const variants: StockInVariantEntry[] = valid.map((r) => ({
         variantId: r.existingVariantId,
         variantName: r.variantName.trim(),
-        newColor: r.existingVariantId ? undefined : { primaryName: r.variantName.trim(), baseHex: r.baseHex, patternType },
+        newColor: r.existingVariantId && !r.swatchUrl
+          ? undefined
+          : {
+              primaryName: r.variantName.trim(),
+              baseHex: r.baseHex,
+              secondaryHex: r.secondaryHex ?? null,
+              patternType: r.swatchUrl ? 'custom_image' : patternType,
+              swatchImageSourcePath: r.swatchUrl ?? null,
+            },
         qty: inputUnit === 'boards' ? n(r.amount) : undefined,
         metersQty: inputUnit === 'meters' ? n(r.amount) : undefined,
       }));
@@ -113,6 +121,7 @@ export function useStockInForm(reloadKey: number, onSuccess: () => void) {
       setMode('existing'); setBoardId(''); setSupplierId(''); setNotes('');
       setInvoiceNumber(suggestNextInvoice(records)); setBatchNumber(suggestNextBatch(records));
       setCost(''); setSellingPrice(''); setPrice1d(''); setPrice2d(''); setBoardName(''); setSkuCode(''); setCategoryId('');
+      setLengthCm('360'); setWidthCm('76');
       setVariantRows([mkDraft('', '#c53030', '')]);
       await loadRecords();
       onSuccess();
@@ -132,6 +141,7 @@ export function useStockInForm(reloadKey: number, onSuccess: () => void) {
   const startNewBoard = (typed: string, allBoards: BoardWithStock[]) => {
     const inferred: MaterialType = /خشب|بلوط|جوز|oak|wood/i.test(typed) ? 'wood' : 'marble';
     setMode('new'); setBoardId(''); setBoardName(typed); setMaterialTypeState(inferred);
+    setLengthCm('360'); setWidthCm('76');
     setSkuCode(suggestNextSku(allBoards, inferred));
     setVariantRows([mkDraft('أحمر', '#c53030', '2'), mkDraft('أزرق', '#2b6cb0', '2')]);
   };
