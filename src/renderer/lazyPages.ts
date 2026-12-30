@@ -34,3 +34,4 @@ export const OnboardingGuideModal = lazyRetry(() => import('./components/onboard
 export const QuickRepairModal = lazyRetry(() => import('./components/modals/QuickRepairModal/QuickRepairModal'), (m) => m.QuickRepairModal);
 export const PendingSetupHost = lazyRetry(() => import('./components/modals/PendingSetupHost/PendingSetupHost'), (m) => m.PendingSetupHost);
 export const OperationDetailModal = lazyRetry(() => import('./components/modals/OperationDetailModal/OperationDetailModal'), (m) => m.OperationDetailModal);
+export const AppUpdateModal = lazyRetry(() => import('./components/modals/AppUpdateModal/AppUpdateModal'), (m) => m.AppUpdateModal);

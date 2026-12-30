@@ -5,7 +5,7 @@ import { AppBootScreen } from './components/common/AppBootScreen/AppBootScreen';
 import { AppShell } from './components/layout/AppShell/AppShell';
 import { ToastStack } from './components/common/ToastStack/ToastStack';
 import type { RepairReport } from './components/modals/QuickRepairModal/QuickRepairModal';
-import { OnboardingGuideModal, PendingSetupHost, QuickRepairModal } from './lazyPages';
+import { AppUpdateModal, OnboardingGuideModal, PendingSetupHost, QuickRepairModal } from './lazyPages';
 import { WelcomeSplash } from './pages/LoginPage/WelcomeSplash/WelcomeSplash';
 import { useAuth } from './hooks/useAuth'; import { useBackupMode } from './hooks/useBackupMode';
 import { useDashboard } from './hooks/useDashboard'; import { useInventory } from './hooks/useInventory';
@@ -41,7 +41,7 @@ export function App() {
       <WelcomeSplash user={auth.justLoggedIn ? auth.user : null} onDone={auth.dismissWelcome} />
       <Suspense fallback={null}>
         <OnboardingGuideModal open={guideOpen && !auth.justLoggedIn} role={auth.user.role} activePage={page} onClose={() => { setGuideOpen(false); void window.sdnApi.settings.setOnboardingSeen(true); }} onJump={setPage} />
-        <PendingSetupHost enabled={!auth.justLoggedIn && (auth.user.role === 'developer' || auth.user.role === 'admin')} onImported={(m) => { bump(); toast.push(m, 'ok'); }} onError={(m) => toast.push(m, 'err')} />
+        <PendingSetupHost enabled={!auth.justLoggedIn && (auth.user.role === 'developer' || auth.user.role === 'admin')} onImported={(m) => { bump(); toast.push(m, 'ok'); }} onError={(m) => toast.push(m, 'err')} /><AppUpdateModal enabled={!auth.justLoggedIn && (auth.user.role === 'developer' || auth.user.role === 'admin')} />
         <QuickRepairModal open={repairState.open} report={repairState.report} onClose={() => setRepairState({ open: false, report: null })} onReloadPage={() => window.location.reload()} />
       </Suspense>
       <ToastStack toasts={toast.toasts} onDismiss={toast.dismiss} />

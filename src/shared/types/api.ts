@@ -310,4 +310,36 @@ export interface SdnApi {
     windowControl: (action: 'minimize' | 'close') => Promise<void>;
     onProgress: (cb: (ev: import('./installer').InstallerProgressEvent) => void) => () => void;
   };
+  updater: {
+    checkNow: () => Promise<AppUpdateCheckResult>;
+    startInstall: () => Promise<void>;
+    onEvent: (cb: (ev: AppUpdateProgressEvent) => void) => () => void;
+  };
+}
+
+export interface AppUpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  tagName: string;
+  releaseUrl: string;
+  downloadUrl: string;
+  assetName: string;
+  assetSizeBytes: number;
+  publishedAt: string;
+  notes: string;
+  canAutoInstall: boolean;
+}
+
+export interface AppUpdateCheckResult {
+  status: 'available' | 'up_to_date' | 'offline';
+  info?: AppUpdateInfo;
+  messageAr: string;
+}
+
+export interface AppUpdateProgressEvent {
+  phase: 'available' | 'backing_up' | 'downloading' | 'ready' | 'error';
+  pct: number;
+  messageAr: string;
+  info?: AppUpdateInfo;
+  error?: string;
 }

@@ -150,6 +150,15 @@ const api: SdnApi = {
       return () => ipcRenderer.removeListener('sdn:installer:progress', fn);
     },
   },
+  updater: {
+    checkNow: () => ipcRenderer.invoke('sdn:updater:checkNow'),
+    startInstall: () => ipcRenderer.invoke('sdn:updater:startInstall'),
+    onEvent: (cb) => {
+      const fn = (_e: Electron.IpcRendererEvent, ev: Parameters<typeof cb>[0]) => cb(ev);
+      ipcRenderer.on('sdn:updater:event', fn);
+      return () => ipcRenderer.removeListener('sdn:updater:event', fn);
+    },
+  },
 };
 
 contextBridge.exposeInMainWorld('sdnApi', api);

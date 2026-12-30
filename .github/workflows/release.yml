@@ -1,0 +1,78 @@
+name: Build & Publish Windows Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Read version and check existing release
+        id: meta
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $ver = "$($pkg.version)".Trim()
+          $tag = "v$ver"
+          Write-Output "version=$ver" >> $env:GITHUB_OUTPUT
+          Write-Output "tag=$tag" >> $env:GITHUB_OUTPUT
+          $exists = $false
+          try {
+            gh release view $tag *> $null
+            if ($LASTEXITCODE -eq 0) { $exists = $true }
+          } catch { $exists = $false }
+          $force = ("${{ github.event_name }}" -eq "workflow_dispatch") -or ("${{ github.ref_type }}" -eq "tag")
+          if ($force -or -not $exists) {
+            Write-Output "should_release=true" >> $env:GITHUB_OUTPUT
+          } else {
+            Write-Output "should_release=false" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Setup Node.js
+        if: steps.meta.outputs.should_release == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        if: steps.meta.outputs.should_release == 'true'
+        run: npm ci
+
+      - name: Verify TypeScript and lint
+        if: steps.meta.outputs.should_release == 'true'
+        run: |
+          npm run typecheck
+          npx oxlint
+
+      - name: Build single-file Windows installer
+        if: steps.meta.outputs.should_release == 'true'
+        run: npm run build:installer
+
+      - name: Create or update GitHub Release
+        if: steps.meta.outputs.should_release == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $ver = "${{ steps.meta.outputs.version }}"
+          $exe = "release\Sdn-Setup-$ver.exe"
+          if (-not (Test-Path $exe)) { throw "Installer not found at $exe" }
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $exe --clobber
+          } else {
+            gh release create $tag $exe --title "سدن — الإصدار $ver" --generate-notes
+          }

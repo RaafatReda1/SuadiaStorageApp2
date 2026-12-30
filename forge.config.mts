@@ -45,8 +45,15 @@ const config: ForgeConfig = {
       const destDir = path.join(buildPath, 'node_modules', 'better-sqlite3');
       fs.mkdirSync(destDir, { recursive: true });
       fs.cpSync(path.join(srcDir, 'package.json'), path.join(destDir, 'package.json'));
-      fs.cpSync(path.join(srcDir, 'lib'), path.join(destDir, 'lib'), { recursive: true });
-      fs.cpSync(path.join(srcDir, 'prebuilds'), path.join(destDir, 'prebuilds'), { recursive: true });
+      if (fs.existsSync(path.join(srcDir, 'lib'))) {
+        fs.cpSync(path.join(srcDir, 'lib'), path.join(destDir, 'lib'), { recursive: true });
+      }
+      if (fs.existsSync(path.join(srcDir, 'prebuilds'))) {
+        fs.cpSync(path.join(srcDir, 'prebuilds'), path.join(destDir, 'prebuilds'), { recursive: true });
+      }
+      if (fs.existsSync(path.join(srcDir, 'build', 'Release'))) {
+        fs.cpSync(path.join(srcDir, 'build', 'Release'), path.join(destDir, 'build', 'Release'), { recursive: true });
+      }
     },
   },
   makers: [

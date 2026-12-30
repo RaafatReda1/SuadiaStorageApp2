@@ -7,7 +7,9 @@ import { closeAllDatabases, initLiveDatabase } from './main/db/connection';
 import { seedInitialData } from './main/db/seed';
 import { registerIpcHandlers } from './main/ipc/registerIpc';
 import { registerInstallerIpc } from './main/ipc/registerInstallerIpc';
+import { startBackgroundUpdateCheck } from './main/services/appUpdateService';
 import { SWATCH_PROTOCOL, readSwatchFile } from './main/services/swatchStorageService';
+import { applySilentAppUpdate } from './main/services/windowsInstallerService';
 import { markBootStep } from './main/services/bootStatus';
 import { getAppPreferences, resolveConfiguredBackupsDir } from './main/services/appPreferencesService';
 import { createFilteredBackup, resolveDefaultBackupsDir } from './main/services/backupService';
@@ -15,6 +17,7 @@ import { recordAppError } from './main/services/devDiagnosticsService';
 
 const IS_INSTALLER_MODE = process.argv.includes('--sdn-installer');
 const IS_UNINSTALL_MODE = process.argv.includes('--sdn-uninstall');
+const IS_UPDATE_MODE = process.argv.includes('--sdn-update');
 
 function getArgValue(prefix: string): string | null {
   const hit = process.argv.find((a) => a.startsWith(prefix));
@@ -197,6 +200,17 @@ app.whenReady().then(async () => {
       },
     });
   });
+  if (IS_UPDATE_MODE) {
+    const targetDir = getArgValue('--target-dir=') || path.join(process.env.LOCALAPPDATA || app.getPath('appData'), 'Programs', 'Sdn');
+    const setupSrcDir = getArgValue('--setup-src=') || path.dirname(app.getPath('exe'));
+    const tempDir = getArgValue('--temp-dir=');
+    try {
+      await applySilentAppUpdate(targetDir, setupSrcDir, tempDir);
+    } finally {
+      app.quit();
+    }
+    return;
+  }
   const setupMode = IS_UNINSTALL_MODE ? 'uninstall' : IS_INSTALLER_MODE ? 'installer' : 'app';
   if (setupMode !== 'app') {
     await createWindow(setupMode);
@@ -224,6 +238,8 @@ app.whenReady().then(async () => {
 
   markBootStep('ui', 'running', 70, 'جاري تحميل واجهة سدن...');
   await createWindow();
+  const activeWin = BrowserWindow.getAllWindows()[0];
+  if (activeWin) startBackgroundUpdateCheck(activeWin);
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -233,7 +249,7 @@ app.whenReady().then(async () => {
 });
 
 app.on('before-quit', () => {
-  if (!IS_INSTALLER_MODE && !IS_UNINSTALL_MODE) {
+  if (!IS_INSTALLER_MODE && !IS_UNINSTALL_MODE && !IS_UPDATE_MODE) {
     try {
       const base = app.isPackaged ? path.dirname(app.getPath('exe')) : process.cwd();
       const bkpDir = resolveConfiguredBackupsDir(resolveDefaultBackupsDir(base, app.getPath('userData')));

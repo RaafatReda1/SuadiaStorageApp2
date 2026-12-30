@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, dialog, ipcMain, nativeImage, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, shell } from 'electron';
 import { desc, eq } from 'drizzle-orm';
 import {
   enterBackupMode,
@@ -16,6 +16,7 @@ import {
   staff,
 } from '../db/schema';
 import { createStaff, getCurrentUser, listStaff, login, logout, requireAuth, requireRole, updateMyAvatar, updateStaff } from '../services/authService';
+import { checkForUpdates, downloadAndInstallUpdate } from '../services/appUpdateService';
 import { resolveSwatchesDir, saveProcessedSwatchDataUrl } from '../services/swatchStorageService';
 import {
   createBoard,
@@ -758,4 +759,18 @@ export function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('sdn:system:getBootStatus', () => getBootStatusSnapshot());
+
+  handleSafe('sdn:updater:checkNow', () => {
+    requireAuth();
+    return checkForUpdates(5500);
+  });
+
+  handleSafe('sdn:updater:startInstall', (e) => {
+    const user = requireRole(['developer', 'admin']);
+    const win = BrowserWindow.fromWebContents(e.sender);
+    return downloadAndInstallUpdate(win, defaultBackupsDir, {
+      id: user.id,
+      fullName: user.fullName,
+    });
+  });
 }

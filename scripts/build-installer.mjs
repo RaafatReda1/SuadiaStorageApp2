@@ -3,12 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
+const pkgVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version || '1.0.0';
 const outDir = path.join(root, 'out', 'Sdn-win32-x64');
 const releaseDir = path.join(root, 'release');
 const tmpDir = path.join(root, 'build-tmp');
 const payloadZip = path.join(tmpDir, 'sdn-app.zip');
 const stubExe = path.join(tmpDir, 'SdnBootstrapper.exe');
-const finalExe = path.join(releaseDir, 'Sdn-Setup-1.0.0.exe');
+const finalExe = path.join(releaseDir, `Sdn-Setup-${pkgVersion}.exe`);
 const iconPath = path.join(root, 'assets', 'icon.ico');
 const cscPath = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe';
 

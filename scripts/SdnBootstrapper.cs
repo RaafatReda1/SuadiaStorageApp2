@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -18,10 +19,11 @@ static class Program
     private const string Magic = "SDNZIP01";
 
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        bool isUpdate = Array.Exists(args, a => string.Equals(a, "--sdn-update", StringComparison.OrdinalIgnoreCase));
 
         var form = new Form
         {
@@ -33,12 +35,12 @@ static class Program
             RightToLeft = RightToLeft.Yes,
             RightToLeftLayout = true,
             ShowInTaskbar = true,
-            Text = "معالج تثبيت سدن",
+            Text = isUpdate ? "تحديث سدن" : "معالج تثبيت سدن",
         };
         var title = new Label
         {
-            Text = "سدن | جاري تحضير معالج التثبيت...",
-            Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
+            Text = isUpdate ? "سدن | جاري تثبيت التحديث وحفظ بياناتك بأمان..." : "سدن | جاري تحضير معالج التثبيت...",
+            Font = new Font("Segoe UI", 10.2f, FontStyle.Bold),
             AutoSize = false,
             Dock = DockStyle.Top,
             Height = 56,
@@ -61,10 +63,21 @@ static class Program
             {
                 string tempDir = Path.Combine(Path.GetTempPath(), "SdnSetup_" + Process.GetCurrentProcess().Id);
                 string exePath = await Task.Run(() => ExtractPayload(tempDir));
+                var argList = new List<string>();
+                argList.Add(isUpdate ? "--sdn-update" : "--sdn-installer");
+                argList.Add(string.Format("\"--setup-src={0}\"", tempDir));
+                argList.Add(string.Format("\"--temp-dir={0}\"", tempDir));
+                foreach (string a in args)
+                {
+                    if (!string.Equals(a, "--sdn-update", StringComparison.OrdinalIgnoreCase))
+                    {
+                        argList.Add("\"" + a.Replace("\"", "\\\"") + "\"");
+                    }
+                }
                 var psi = new ProcessStartInfo
                 {
                     FileName = exePath,
-                    Arguments = string.Format("--sdn-installer \"--setup-src={0}\" \"--temp-dir={0}\"", tempDir),
+                    Arguments = string.Join(" ", argList),
                     WorkingDirectory = tempDir,
                     UseShellExecute = true,
                 };

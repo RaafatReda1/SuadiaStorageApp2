@@ -118,7 +118,7 @@ export async function runInstall(
   const psReg = [
     `New-Item -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SdnStorageApp' -Force | Out-Null`,
     `Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SdnStorageApp' -Name 'DisplayName' -Value 'سدن — نظام إدارة مخزون الألواح'`,
-    `Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SdnStorageApp' -Name 'DisplayVersion' -Value '1.0.0'`,
+    `Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SdnStorageApp' -Name 'DisplayVersion' -Value '${escapePs(app.getVersion())}'`,
     `Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SdnStorageApp' -Name 'Publisher' -Value 'Sdn Systems'`,
     `Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SdnStorageApp' -Name 'InstallLocation' -Value '${escapePs(installDir)}'`,
     `Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SdnStorageApp' -Name 'DisplayIcon' -Value '${escapePs(iconArg)}'`,
@@ -191,4 +191,18 @@ export function finishInstallerLaunch(installDir: string, launchApp: boolean, te
   if (tempExtractDir && tempExtractDir.toLowerCase().includes('sdnsetup')) {
     spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', `Start-Sleep -Seconds 3; Remove-Item -LiteralPath '${escapePs(tempExtractDir)}' -Recurse -Force -ErrorAction SilentlyContinue`], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   }
+}
+
+export async function applySilentAppUpdate(
+  targetDir: string,
+  setupSrcDir: string,
+  tempExtractDir?: string | null,
+): Promise<void> {
+  const installDir = path.resolve(targetDir);
+  await runPs(`Start-Sleep -Milliseconds 600; Get-Process -Name 'Sdn' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne ${process.pid} -and $_.Path -like '${escapePs(installDir)}*' } | Stop-Process -Force`);
+  const srcRoot = fs.existsSync(path.join(setupSrcDir, 'Sdn.exe')) ? setupSrcDir : path.dirname(app.getPath('exe'));
+  copyDirSync(srcRoot, installDir);
+  const ver = app.getVersion();
+  await runPs(`if (Test-Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SdnStorageApp') { Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SdnStorageApp' -Name 'DisplayVersion' -Value '${escapePs(ver)}' }`);
+  finishInstallerLaunch(installDir, true, tempExtractDir);
 }
