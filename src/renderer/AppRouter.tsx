@@ -6,14 +6,14 @@ import type { DashboardSummary, InquiryFilter } from '../shared/types/reports';
 import type { ToastItem } from './hooks/useToast';
 import {
   BackupsPage, CatalogPage, DashboardPage, DevToolsPage, OperationDetailModal,
-  PartnersPage, ReportsPage, StaffPage, StockInPage, StockOutPage, VisualExplorerPage,
+  PartnersPage, ReportsPage, StaffPage, StockInPage, StockOutPage, SupportPage, VisualExplorerPage,
 } from './lazyPages';
 import type { AppPageId } from './utils/rolePermissions';
 
 export const PAGE_TITLES: Record<AppPageId, string> = {
   dashboard: 'لوحة التحكم', explorer: 'المخطط والقص المرئي', stock_in: 'حركة الوارد',
   stock_out: 'حركة المنصرف', catalog: 'الأصناف والألوان', clients: 'العملاء والمشاريع',
-  suppliers: 'الموردون', reports: 'التقارير والتصدير', backups: 'النسخ الاحتياطي', staff: 'الموظفون والصلاحيات', devtools: 'أدوات المطور',
+  suppliers: 'الموردون', reports: 'التقارير والتصدير', backups: 'النسخ الاحتياطي', staff: 'الموظفون والصلاحيات', support: 'الدعم الفني', devtools: 'أدوات المطور',
 };
 
 interface AppRouterProps {
@@ -40,6 +40,7 @@ export function AppRouter(p: AppRouterProps) {
       case 'reports': return <ReportsPage boards={p.inv.boards} suppliers={p.inv.suppliers} clients={p.inv.clients} categories={p.inv.categories} reloadKey={p.reloadKey} onToast={p.onToast} />;
       case 'backups': return <BackupsPage boards={p.inv.boards} canCreate={p.user.role === 'developer' || p.user.role === 'admin'} reloadKey={p.reloadKey} onChanged={p.onChanged} onOpenPreview={p.onOpenBackup} onToast={p.onToast} />;
       case 'staff': return <StaffPage currentUser={p.user} onToast={p.onToast} onSelfUpdated={p.onUserUpdated} />;
+      case 'support': return <SupportPage onToast={p.onToast} />;
       default: return <DevToolsPage reloadKey={p.reloadKey} onChanged={p.onChanged} onToast={p.onToast} />;
     }
   })();

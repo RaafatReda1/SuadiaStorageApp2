@@ -115,9 +115,14 @@ const api: SdnApi = {
   },
   system: {
     openPath: (filePath) => ipcRenderer.invoke('sdn:system:openPath', filePath),
+    openExternal: (url) => ipcRenderer.invoke('sdn:system:openExternal', url),
     showInFolder: (filePath) =>
       ipcRenderer.invoke('sdn:system:showInFolder', filePath),
     quickRepair: () => ipcRenderer.invoke('sdn:system:quickRepair'),
+    getSupportLogsSummary: () =>
+      ipcRenderer.invoke('sdn:system:getSupportLogsSummary'),
+    exportSupportDiagnostics: () =>
+      ipcRenderer.invoke('sdn:system:exportSupportDiagnostics'),
     getBootStatus: () => ipcRenderer.invoke('sdn:system:getBootStatus'),
   },
 };

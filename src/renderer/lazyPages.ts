@@ -28,6 +28,7 @@ export const PartnersPage = lazyRetry(() => import('./pages/PartnersPage/Partner
 export const ReportsPage = lazyRetry(() => import('./pages/ReportsPage/ReportsPage'), (m) => m.ReportsPage);
 export const BackupsPage = lazyRetry(() => import('./pages/BackupsPage/BackupsPage'), (m) => m.BackupsPage);
 export const StaffPage = lazyRetry(() => import('./pages/StaffPage/StaffPage'), (m) => m.StaffPage);
+export const SupportPage = lazyRetry(() => import('./pages/SupportPage/SupportPage'), (m) => m.SupportPage);
 export const DevToolsPage = lazyRetry(() => import('./pages/DevToolsPage/DevToolsPage'), (m) => m.DevToolsPage);
 export const OnboardingGuideModal = lazyRetry(() => import('./components/onboarding/OnboardingGuideModal'), (m) => m.OnboardingGuideModal);
 export const QuickRepairModal = lazyRetry(() => import('./components/modals/QuickRepairModal/QuickRepairModal'), (m) => m.QuickRepairModal);

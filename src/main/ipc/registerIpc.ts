@@ -670,6 +670,11 @@ export function registerIpcHandlers(): void {
     if (filePath) await shell.openPath(filePath);
   });
 
+  ipcMain.handle('sdn:system:openExternal', async (_e, url: string) => {
+    requireAuth();
+    if (url && /^(https?:|mailto:|tel:)/i.test(url)) await shell.openExternal(url);
+  });
+
   ipcMain.handle('sdn:system:showInFolder', (_e, filePath: string) => {
     requireAuth();
     if (filePath) shell.showItemInFolder(filePath);
@@ -678,6 +683,32 @@ export function registerIpcHandlers(): void {
   handleSafe('sdn:system:quickRepair', () => {
     const user = getCurrentUser();
     return quickRepairApp(user?.id ?? null);
+  });
+
+  handleSafe('sdn:system:getSupportLogsSummary', () => {
+    requireAuth();
+    const counts = getErrorCounts();
+    const rt = getSystemRuntimeInfo(app.getVersion());
+    const recentLines = listAppErrors()
+      .slice(0, 6)
+      .map((e) => `[${e.lastSeenAt}] (${e.source}/${e.code}) ${e.message.slice(0, 140)}`);
+    return {
+      appVersion: rt.appVersion,
+      platform: `${rt.platform} ${rt.arch}`,
+      openErrors: counts.openErrors,
+      openCrashes: counts.openCrashes,
+      recentLines,
+    };
+  });
+
+  handleSafe('sdn:system:exportSupportDiagnostics', () => {
+    const user = requireAuth();
+    return exportDiagnosticsBundle({
+      appVersion: app.getVersion(),
+      defaultBackupsDir,
+      diagnosticsDir: path.join(getAppBaseDir(), 'diagnostics'),
+      staffId: user.id,
+    });
   });
 
   ipcMain.handle('sdn:system:getBootStatus', () => getBootStatusSnapshot());

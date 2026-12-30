@@ -1,6 +1,6 @@
 import {
   Archive, ArrowDownToLine, ArrowUpFromLine, Building2, Code2,
-  FileBarChart, Layers, LayoutDashboard, Scissors, UserCheck, Users,
+  FileBarChart, Headset, Layers, LayoutDashboard, Scissors, UserCheck, Users,
 } from 'lucide-react';
 import type { AppPageId } from '../../../utils/rolePermissions';
 
@@ -46,9 +46,10 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     id: 'system',
-    label: 'الإدارة والنظام',
+    label: 'الإدارة والدعم',
     items: [
       { id: 'staff', label: 'الموظفون والصلاحيات', icon: Users },
+      { id: 'support', label: 'الدعم الفني والتواصل', icon: Headset },
       { id: 'devtools', label: 'أدوات المطور', icon: Code2 },
     ],
   },

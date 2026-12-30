@@ -18,9 +18,11 @@ export type AppPageId =
   | 'reports'
   | 'backups'
   | 'staff'
+  | 'support'
   | 'devtools';
 
 export function canAccessPage(role: StaffRole, page: AppPageId): boolean {
+  if (page === 'support') return true;
   if (role === 'developer') return true;
   if (role === 'admin') return page !== 'devtools';
   if (role === 'viewer') {

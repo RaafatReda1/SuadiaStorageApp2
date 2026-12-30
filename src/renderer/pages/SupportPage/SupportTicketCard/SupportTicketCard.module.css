@@ -1,0 +1,39 @@
+.panel {
+  display: flex; flex-direction: column; min-width: 0; background: var(--bg-surface);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+}
+.head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  padding: 15px 18px; border-bottom: 1px solid var(--border-subtle);
+}
+.title { margin: 0; font-size: var(--text-base); font-weight: 800; color: var(--text-primary); }
+.hint { font-size: 0.7rem; color: var(--text-muted); }
+
+.body { display: flex; flex-direction: column; gap: 11px; padding: 16px 18px; }
+.input, .area {
+  width: 100%; padding: 9px 12px; font-family: inherit; font-size: var(--text-xs);
+  border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas); color: var(--text-primary); transition: border-color 140ms ease;
+}
+.area { resize: vertical; min-height: 102px; line-height: 1.65; }
+.input:focus, .area:focus { outline: none; border-color: var(--sdn-lime); background: var(--bg-surface); }
+
+.logsBar {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 9px 12px; border-radius: var(--radius-sm);
+  background: var(--bg-surface-alt); border: 1px solid var(--border-subtle);
+}
+.checkRow { display: inline-flex; align-items: center; gap: 8px; font-size: 0.73rem; font-weight: 600; color: var(--text-primary); cursor: pointer; }
+.checkRow input { accent-color: var(--sdn-lime); }
+.logsMeta { display: inline-flex; align-items: center; gap: 10px; }
+.logStat { font-size: 0.7rem; color: var(--text-secondary); }
+.textLink { border: none; background: transparent; padding: 0; font-size: 0.7rem; font-weight: 700; color: var(--sdn-lime-text); cursor: pointer; text-decoration: underline; }
+
+.logBox {
+  margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); font-family: ui-monospace, monospace;
+  font-size: 0.7rem; line-height: 1.5; max-height: 110px; overflow: auto;
+  background: var(--bg-canvas); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+  white-space: pre-wrap; word-break: break-word; text-align: start;
+}
+
+.foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 4px; }

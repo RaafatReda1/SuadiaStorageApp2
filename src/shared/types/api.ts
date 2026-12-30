@@ -266,8 +266,21 @@ export interface SdnApi {
   };
   system: {
     openPath: (filePath: string) => Promise<void>;
+    openExternal?: (url: string) => Promise<void>;
     showInFolder: (filePath: string) => Promise<void>;
     quickRepair: () => Promise<{ ok: boolean; fixedItems: number; integrityOk: boolean; messageAr: string }>;
+    getSupportLogsSummary?: () => Promise<{
+      appVersion: string;
+      platform: string;
+      openErrors: number;
+      openCrashes: number;
+      recentLines: string[];
+    }>;
+    exportSupportDiagnostics?: () => Promise<{
+      filePath: string;
+      errorCount: number;
+      auditCount: number;
+    }>;
     getBootStatus: () => Promise<{
       progress: number; currentAr: string; error: string | null;
       steps: { id: string; labelAr: string; status: 'pending' | 'running' | 'done' | 'error'; ms?: number; error?: string }[];

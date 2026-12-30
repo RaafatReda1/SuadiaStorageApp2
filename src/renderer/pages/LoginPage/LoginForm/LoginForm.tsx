@@ -15,7 +15,7 @@ export function LoginForm(p: LoginFormProps) {
     <form className={styles.form} onSubmit={p.onSubmit}>
       <label className={styles.field}>
         <span className={styles.label}>اسم المستخدم</span>
-        <input className={styles.input} dir="ltr" value={p.username} onChange={(e) => p.onUsername(e.target.value)} placeholder="admin" required autoFocus />
+        <input className={styles.input} dir="ltr" value={p.username} onChange={(e) => p.onUsername(e.target.value)} placeholder="username" required autoFocus />
       </label>
       <label className={styles.field}>
         <span className={styles.label}>كلمة المرور</span>

@@ -37,7 +37,7 @@ export function LoginPage({ error, theme, onToggleTheme, onLogin }: LoginPagePro
         <button type="button" className={styles.themeBtn} onClick={onToggleTheme} title="تبديل المظهر" aria-label="تبديل المظهر">
           {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
         </button>
-        <LoginCard username={username} password={password} busy={busy} error={error} onUsername={setUsername} onPassword={setPassword} onSubmit={handleSubmit} onQuickFill={(u, p) => { setUsername(u); setPassword(p); }} />
+        <LoginCard username={username} password={password} busy={busy} error={error} onUsername={setUsername} onPassword={setPassword} onSubmit={handleSubmit} />
       </section>
     </div>
   );
