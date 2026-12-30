@@ -286,4 +286,27 @@ export interface SdnApi {
       steps: { id: string; labelAr: string; status: 'pending' | 'running' | 'done' | 'error'; ms?: number; error?: string }[];
     }>;
   };
+  preferences: {
+    get: () => Promise<import('./installer').AppPreferences>;
+    save: (patch: Partial<import('./installer').AppPreferences>) => Promise<import('./installer').AppPreferences>;
+    pickBackupDir: () => Promise<string | null>;
+    getPendingImport: () => Promise<import('./installer').PendingImportRecord | null>;
+    inspectPendingImport: () => Promise<
+      | { kind: 'excel'; excel: ExcelImportInspection; pending: import('./installer').PendingImportRecord }
+      | { kind: 'db'; db: DbImportPreview; pending: import('./installer').PendingImportRecord }
+      | null
+    >;
+    dismissPendingImport: () => Promise<void>;
+  };
+  installer: {
+    getDefaults: () => Promise<import('./installer').InstallerDefaults>;
+    pickFolder: (defaultPath?: string) => Promise<string | null>;
+    pickImportSource: (pickMode: 'file' | 'folder') => Promise<import('./installer').ImportCompatibilityResult | null>;
+    validateImport: (targetPath: string) => Promise<import('./installer').ImportCompatibilityResult>;
+    install: (payload: import('./installer').InstallerOptionsPayload) => Promise<void>;
+    uninstall: (opts: { installDir: string; keepData: boolean }) => Promise<void>;
+    finish: (installDir: string, launchApp: boolean) => Promise<void>;
+    windowControl: (action: 'minimize' | 'close') => Promise<void>;
+    onProgress: (cb: (ev: import('./installer').InstallerProgressEvent) => void) => () => void;
+  };
 }

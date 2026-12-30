@@ -1,0 +1,31 @@
+.wrap { display: flex; flex-direction: column; gap: 14px; height: 100%; }
+.h2 { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text-primary); line-height: 1.45; }
+.sub { margin: 3px 0 0; font-size: var(--text-xs); color: var(--text-secondary); line-height: 1.6; }
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.lbl { font-size: 0.74rem; font-weight: 700; color: var(--text-primary); }
+.pathRow { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.pathIn, .txtIn {
+  padding: 8px 11px; border-radius: var(--radius-sm); font-size: 0.76rem; font-family: inherit;
+  border: 1px solid var(--border-subtle); background: var(--bg-surface-alt); color: var(--text-primary);
+}
+.twoCol { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 10px; }
+.themeRow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.themeBtn {
+  padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt); color: var(--text-secondary); font-size: 0.74rem; font-weight: 700; cursor: pointer;
+}
+.themeActive { border-color: var(--sdn-lime); background: var(--sdn-lime-soft); color: var(--sdn-lime-text); }
+
+.checks { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 0.77rem; font-weight: 600; color: var(--text-primary); cursor: pointer; }
+.chk input { accent-color: var(--sdn-lime); }
+
+.importBox { display: flex; flex-direction: column; gap: 8px; padding: 11px 13px; border-radius: var(--radius-sm); background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); }
+.importActs { display: flex; gap: 8px; flex-wrap: wrap; }
+.badgeOk, .badgeErr { font-size: 0.72rem; padding: 7px 10px; border-radius: var(--radius-sm); line-height: 1.5; font-weight: 600; }
+.badgeOk { background: var(--status-ok-bg); color: var(--status-ok-text); }
+.badgeErr { background: var(--status-err-bg); color: var(--status-err-text); }
+
+.foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+.cleanNote { font-size: 0.71rem; color: var(--text-muted); }

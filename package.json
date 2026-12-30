@@ -1,9 +1,9 @@
 {
-  "name": "suadiastorageapp",
-  "productName": "suadiastorageapp",
+  "name": "sdn-storage",
+  "productName": "Sdn",
   "version": "1.0.0",
   "private": true,
-  "description": "My Electron application description",
+  "description": "سدن | نظام إدارة مخزون الألواح",
   "keywords": [],
   "license": "MIT",
   "author": {
@@ -15,6 +15,7 @@
     "start": "electron-forge start",
     "package": "electron-forge package",
     "make": "electron-forge make",
+    "build:installer": "node scripts/build-installer.mjs",
     "release": "electron-forge release",
     "lint": "oxlint && oxfmt --check",
     "lint:fix": "oxlint --fix && oxfmt --write",

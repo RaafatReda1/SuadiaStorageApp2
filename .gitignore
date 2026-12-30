@@ -142,5 +142,8 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
 
-# Electron-Forge
+# Electron-Forge & Sdn Installer
 out/
+.electron-cache/
+build-tmp/
+release/

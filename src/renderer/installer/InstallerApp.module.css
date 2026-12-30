@@ -1,0 +1,20 @@
+.shell {
+  display: flex; width: 100vw; height: 100vh; overflow: hidden;
+  background: var(--bg-canvas); color: var(--text-primary);
+}
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg-surface); }
+.winBar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 14px 10px 18px; border-bottom: 1px solid var(--border-subtle);
+  -webkit-app-region: drag; user-select: none;
+}
+.winTitle { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+.winBtns { display: flex; gap: 6px; -webkit-app-region: no-drag; }
+.winBtns button {
+  width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border-subtle);
+  background: transparent; color: var(--text-secondary); display: grid; place-items: center; cursor: pointer;
+}
+.winBtns button:hover { background: var(--bg-surface-alt); color: var(--text-primary); }
+.close:hover { background: var(--status-err-bg) !important; color: var(--status-err-text) !important; }
+.body { flex: 1; padding: 20px 24px; overflow-y: auto; }
+.load { text-align: center; padding: 80px 0; font-size: var(--text-sm); color: var(--text-muted); }

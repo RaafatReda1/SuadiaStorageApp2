@@ -1,4 +1,4 @@
-import { BookOpen, LogOut, Moon, Sun, Wrench } from 'lucide-react';
+import { BookOpen, LogOut, Moon, Settings, Sun, Wrench } from 'lucide-react';
 import type { StaffUser } from '../../../../shared/types/auth';
 import { ROLE_LABELS_AR } from '../../../utils/rolePermissions';
 import { Badge } from '../../common/Badge/Badge';
@@ -7,10 +7,10 @@ import styles from './TopBar.module.css';
 
 interface TopBarProps {
   title: string; user: StaffUser; theme: 'light' | 'dark';
-  onToggleTheme: () => void; onLogout: () => void; onOpenGuide: () => void; onPickAvatar?: () => void; onQuickRepair?: () => void;
+  onToggleTheme: () => void; onLogout: () => void; onOpenGuide: () => void; onPickAvatar?: () => void; onQuickRepair?: () => void; onOpenPrefs?: () => void;
 }
 
-export function TopBar({ title, user, theme, onToggleTheme, onLogout, onOpenGuide, onPickAvatar, onQuickRepair }: TopBarProps) {
+export function TopBar({ title, user, theme, onToggleTheme, onLogout, onOpenGuide, onPickAvatar, onQuickRepair, onOpenPrefs }: TopBarProps) {
   return (
     <header className={styles.bar}>
       <h1 className={styles.title}>{title}</h1>
@@ -29,6 +29,7 @@ export function TopBar({ title, user, theme, onToggleTheme, onLogout, onOpenGuid
           <span className={styles.name}>{user.fullName}</span>
           <Badge tone="lime">{ROLE_LABELS_AR[user.role]}</Badge>
         </div>
+        {onOpenPrefs && <button className={styles.iconBtn} onClick={onOpenPrefs} title="تفضيلات النظام"><Settings size={17} /></button>}
         <button className={styles.iconBtn} onClick={onToggleTheme} title="تبديل المظهر">
           {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
         </button>

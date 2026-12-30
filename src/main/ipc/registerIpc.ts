@@ -92,6 +92,14 @@ import {
   simulateTestError,
 } from '../services/devDiagnosticsService';
 import { getBootStatusSnapshot } from '../services/bootStatus';
+import {
+  clearPendingImport,
+  getAppPreferences,
+  getPendingImport,
+  resolveConfiguredBackupsDir,
+  saveAppPreferences,
+} from '../services/appPreferencesService';
+import type { AppPreferences } from '../../shared/types/installer';
 import type {
   AppErrorSeverity,
   AuditLogRow,
@@ -159,9 +167,8 @@ function getBundledExcelPath(): string | null {
 
 export function registerIpcHandlers(): void {
   const swatchesDir = path.join(app.getPath('userData'), 'swatches');
-  const defaultBackupsDir = resolveDefaultBackupsDir(
-    getAppBaseDir(),
-    app.getPath('userData'),
+  const defaultBackupsDir = resolveConfiguredBackupsDir(
+    resolveDefaultBackupsDir(getAppBaseDir(), app.getPath('userData')),
   );
 
   // Auth
@@ -621,7 +628,8 @@ export function registerIpcHandlers(): void {
       .from(appSettings)
       .where(eq(appSettings.key, 'theme'))
       .get();
-    return row?.value === 'dark' ? 'dark' : 'light';
+    if (row?.value === 'dark' || row?.value === 'light') return row.value;
+    return getAppPreferences(defaultBackupsDir).defaultTheme;
   });
 
   ipcMain.handle('sdn:settings:setTheme', (_e, theme: 'light' | 'dark') => {
@@ -634,7 +642,50 @@ export function registerIpcHandlers(): void {
         set: { value: val },
       })
       .run();
+    saveAppPreferences({ defaultTheme: val }, defaultBackupsDir);
     void getWriteDb;
+  });
+
+  handleSafe('sdn:preferences:get', () => {
+    requireAuth();
+    return getAppPreferences(defaultBackupsDir);
+  });
+
+  handleSafe('sdn:preferences:save', (_e, patch: Partial<AppPreferences>) => {
+    requireRole(['developer', 'admin']);
+    return saveAppPreferences(patch, defaultBackupsDir);
+  });
+
+  handleSafe('sdn:preferences:pickBackupDir', async () => {
+    requireRole(['developer', 'admin']);
+    const res = await dialog.showOpenDialog({
+      defaultPath: getAppPreferences(defaultBackupsDir).backupDir || defaultBackupsDir,
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    return res.canceled ? null : (res.filePaths[0] ?? null);
+  });
+
+  handleSafe('sdn:preferences:getPendingImport', () => {
+    requireAuth();
+    return getPendingImport();
+  });
+
+  handleSafe('sdn:preferences:inspectPendingImport', async () => {
+    const pending = getPendingImport();
+    if (!pending) return null;
+    if (pending.kind === 'excel') {
+      return { kind: 'excel' as const, excel: await inspectAnyExcelWorkbook(pending.stagedPath), pending };
+    }
+    return {
+      kind: 'db' as const,
+      db: inspectBusinessDb(pending.stagedPath),
+      pending,
+    };
+  });
+
+  handleSafe('sdn:preferences:dismissPendingImport', () => {
+    requireAuth();
+    clearPendingImport();
   });
 
   ipcMain.handle('sdn:settings:getOnboardingSeen', () => {

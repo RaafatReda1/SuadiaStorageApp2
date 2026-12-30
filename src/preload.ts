@@ -125,6 +125,29 @@ const api: SdnApi = {
       ipcRenderer.invoke('sdn:system:exportSupportDiagnostics'),
     getBootStatus: () => ipcRenderer.invoke('sdn:system:getBootStatus'),
   },
+  preferences: {
+    get: () => ipcRenderer.invoke('sdn:preferences:get'),
+    save: (patch) => ipcRenderer.invoke('sdn:preferences:save', patch),
+    pickBackupDir: () => ipcRenderer.invoke('sdn:preferences:pickBackupDir'),
+    getPendingImport: () => ipcRenderer.invoke('sdn:preferences:getPendingImport'),
+    inspectPendingImport: () => ipcRenderer.invoke('sdn:preferences:inspectPendingImport'),
+    dismissPendingImport: () => ipcRenderer.invoke('sdn:preferences:dismissPendingImport'),
+  },
+  installer: {
+    getDefaults: () => ipcRenderer.invoke('sdn:installer:getDefaults'),
+    pickFolder: (defaultPath) => ipcRenderer.invoke('sdn:installer:pickFolder', defaultPath),
+    pickImportSource: (pickMode) => ipcRenderer.invoke('sdn:installer:pickImportSource', pickMode),
+    validateImport: (targetPath) => ipcRenderer.invoke('sdn:installer:validateImport', targetPath),
+    install: (payload) => ipcRenderer.invoke('sdn:installer:install', payload),
+    uninstall: (opts) => ipcRenderer.invoke('sdn:installer:uninstall', opts),
+    finish: (installDir, launchApp) => ipcRenderer.invoke('sdn:installer:finish', installDir, launchApp),
+    windowControl: (action) => ipcRenderer.invoke('sdn:installer:windowControl', action),
+    onProgress: (cb) => {
+      const fn = (_e: Electron.IpcRendererEvent, ev: { pct: number; stepAr: string }) => cb(ev);
+      ipcRenderer.on('sdn:installer:progress', fn);
+      return () => ipcRenderer.removeListener('sdn:installer:progress', fn);
+    },
+  },
 };
 
 contextBridge.exposeInMainWorld('sdnApi', api);

@@ -6,8 +6,19 @@ import started from 'electron-squirrel-startup';
 import { closeAllDatabases, initLiveDatabase } from './main/db/connection';
 import { seedInitialData } from './main/db/seed';
 import { registerIpcHandlers } from './main/ipc/registerIpc';
+import { registerInstallerIpc } from './main/ipc/registerInstallerIpc';
 import { markBootStep } from './main/services/bootStatus';
+import { getAppPreferences, resolveConfiguredBackupsDir } from './main/services/appPreferencesService';
+import { createFilteredBackup, resolveDefaultBackupsDir } from './main/services/backupService';
 import { recordAppError } from './main/services/devDiagnosticsService';
+
+const IS_INSTALLER_MODE = process.argv.includes('--sdn-installer');
+const IS_UNINSTALL_MODE = process.argv.includes('--sdn-uninstall');
+
+function getArgValue(prefix: string): string | null {
+  const hit = process.argv.find((a) => a.startsWith(prefix));
+  return hit ? hit.slice(prefix.length).replace(/^"|"$/g, '') : null;
+}
 
 if (started) {
   app.quit();
@@ -75,15 +86,19 @@ function buildFallbackWaitHtml(pct: number, msg: string): string {
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 }
 
-const createWindow = async () => {
+const createWindow = async (mode: 'app' | 'installer' | 'uninstall' = 'app') => {
+  const isSetup = mode !== 'app';
   const mainWindow = new BrowserWindow({
-    width: 1420,
-    height: 900,
-    minWidth: 1080,
-    minHeight: 700,
+    width: isSetup ? 880 : 1420,
+    height: isSetup ? 620 : 900,
+    minWidth: isSetup ? 840 : 1080,
+    minHeight: isSetup ? 580 : 700,
+    frame: !isSetup,
+    resizable: !isSetup,
+    center: true,
     show: true,
-    backgroundColor: '#0e1310',
-    title: 'سدن | نظام إدارة مخزون الألواح',
+    backgroundColor: isSetup ? '#101b14' : '#0e1310',
+    title: isSetup ? 'معالج تثبيت سدن' : 'سدن | نظام إدارة مخزون الألواح',
     icon: findAppIcon(),
     autoHideMenuBar: true,
     webPreferences: {
@@ -92,6 +107,11 @@ const createWindow = async () => {
       nodeIntegration: false,
     },
   });
+  if (isSetup) {
+    const srcArg = getArgValue('--setup-src=') ?? path.dirname(app.getPath('exe'));
+    const tempArg = getArgValue('--temp-dir=');
+    registerInstallerIpc(mainWindow, srcArg, tempArg);
+  }
 
   let retryCount = 0;
   mainWindow.webContents.on('did-fail-load', (_e, errorCode, errorDesc, _url, isMainFrame) => {
@@ -124,7 +144,9 @@ const createWindow = async () => {
     if (!mainWindow.isDestroyed()) mainWindow.reload();
   });
 
+  const querySuffix = mode === 'app' ? '' : `?mode=${mode}`;
   if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
+    const targetUrl = `${MAIN_WINDOW_VITE_DEV_SERVER_URL.replace(/\/$/, '')}/${querySuffix}`;
     const entryCheckUrl = `${MAIN_WINDOW_VITE_DEV_SERVER_URL.replace(/\/$/, '')}/src/renderer/main.tsx`;
     const readyFirst = (await isDevServerReady(MAIN_WINDOW_VITE_DEV_SERVER_URL)) && (await isDevServerReady(entryCheckUrl));
     if (!readyFirst && !mainWindow.isDestroyed()) {
@@ -135,11 +157,12 @@ const createWindow = async () => {
       }
     }
     if (!mainWindow.isDestroyed()) {
-      await mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
+      await mainWindow.loadURL(targetUrl);
     }
   } else {
     await mainWindow.loadFile(
       path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`),
+      mode === 'app' ? undefined : { query: { mode } },
     );
   }
 };
@@ -147,6 +170,11 @@ const createWindow = async () => {
 app.whenReady().then(async () => {
   if (process.platform === 'win32') {
     app.setAppUserModelId('com.sdn.storage');
+  }
+  const setupMode = IS_UNINSTALL_MODE ? 'uninstall' : IS_INSTALLER_MODE ? 'installer' : 'app';
+  if (setupMode !== 'app') {
+    await createWindow(setupMode);
+    return;
   }
   const t0 = Date.now();
   try {
@@ -156,7 +184,7 @@ app.whenReady().then(async () => {
 
     const t1 = Date.now();
     markBootStep('seed', 'running', 40, 'جاري التحقق من الحسابات والبيانات...');
-    await seedInitialData(findBundledExcel());
+    await seedInitialData(app.isPackaged ? null : findBundledExcel());
     markBootStep('seed', 'done', 55, 'تم التحقق من البيانات الأساسية', { ms: Date.now() - t1 });
 
     const t2 = Date.now();
@@ -179,6 +207,17 @@ app.whenReady().then(async () => {
 });
 
 app.on('before-quit', () => {
+  if (!IS_INSTALLER_MODE && !IS_UNINSTALL_MODE) {
+    try {
+      const base = app.isPackaged ? path.dirname(app.getPath('exe')) : process.cwd();
+      const bkpDir = resolveConfiguredBackupsDir(resolveDefaultBackupsDir(base, app.getPath('userData')));
+      const prefs = getAppPreferences(bkpDir);
+      if (prefs.autoBackupOnExit) {
+        const stamp = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
+        createFilteredBackup({ folderName: `auto_exit_${stamp}`, useDefaultPath: true, notes: 'نسخة أمان تلقائية عند الإغلاق', filter: {} }, bkpDir, { id: null, fullName: 'النظام' });
+      }
+    } catch { /* ignore exit backup errors */ }
+  }
   closeAllDatabases();
 });
 

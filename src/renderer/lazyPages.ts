@@ -32,4 +32,5 @@ export const SupportPage = lazyRetry(() => import('./pages/SupportPage/SupportPa
 export const DevToolsPage = lazyRetry(() => import('./pages/DevToolsPage/DevToolsPage'), (m) => m.DevToolsPage);
 export const OnboardingGuideModal = lazyRetry(() => import('./components/onboarding/OnboardingGuideModal'), (m) => m.OnboardingGuideModal);
 export const QuickRepairModal = lazyRetry(() => import('./components/modals/QuickRepairModal/QuickRepairModal'), (m) => m.QuickRepairModal);
+export const PendingSetupHost = lazyRetry(() => import('./components/modals/PendingSetupHost/PendingSetupHost'), (m) => m.PendingSetupHost);
 export const OperationDetailModal = lazyRetry(() => import('./components/modals/OperationDetailModal/OperationDetailModal'), (m) => m.OperationDetailModal);

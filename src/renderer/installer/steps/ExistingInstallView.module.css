@@ -1,0 +1,19 @@
+.wrap { display: flex; flex-direction: column; gap: 16px; height: 100%; justify-content: center; }
+.alert {
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: var(--radius-md);
+  background: var(--status-warn-bg); color: var(--status-warn-text);
+  border: 1px solid color-mix(in srgb, var(--status-warn-text) 28%, transparent); line-height: 1.65;
+}
+.alert strong { display: block; font-size: var(--text-sm); margin-bottom: 3px; }
+.alert p { margin: 0; font-size: 0.74rem; }
+
+.keepBox {
+  display: flex; align-items: flex-start; gap: 10px; padding: 13px 15px; border-radius: var(--radius-sm);
+  background: var(--bg-surface-alt); border: 1px solid var(--border-subtle); cursor: pointer;
+}
+.keepBox input { margin-top: 3px; accent-color: var(--sdn-lime); }
+.keepBox strong { display: block; font-size: 0.78rem; color: var(--text-primary); }
+.keepBox span { display: block; font-size: 0.7rem; color: var(--text-muted); line-height: 1.5; margin-top: 2px; }
+
+.err { padding: 8px 12px; border-radius: var(--radius-sm); background: var(--status-err-bg); color: var(--status-err-text); font-size: 0.74rem; }
+.acts { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 6px; }

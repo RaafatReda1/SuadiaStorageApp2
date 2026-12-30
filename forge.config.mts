@@ -10,11 +10,31 @@ import { AutoUnpackNativesPlugin } from '@electron-forge/plugin-auto-unpack-nati
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
 
+function findCachedElectronZipDir(): string | undefined {
+  const localWorkspaceCache = path.join(process.cwd(), '.electron-cache');
+  if (fs.existsSync(path.join(localWorkspaceCache, 'electron-v45.8.2-win32-x64.zip'))) {
+    return localWorkspaceCache;
+  }
+  const cacheRoot = path.join(process.env.LOCALAPPDATA || '', 'electron', 'Cache');
+  if (!fs.existsSync(cacheRoot)) return undefined;
+  for (const sub of fs.readdirSync(cacheRoot, { withFileTypes: true })) {
+    if (!sub.isDirectory()) continue;
+    const dir = path.join(cacheRoot, sub.name);
+    if (fs.existsSync(path.join(dir, 'electron-v45.8.2-win32-x64.zip'))) return dir;
+  }
+  return undefined;
+}
+
+const cachedZipDir = findCachedElectronZipDir();
+
 const config: ForgeConfig = {
   packagerConfig: {
+    name: 'Sdn',
+    executableName: 'Sdn',
     asar: true,
     icon: path.resolve(process.cwd(), 'assets', 'icon'),
-    extraResource: ['MainAppFormula..xlsx', 'assets/icon.ico', 'assets/icon.png'],
+    extraResource: ['assets/icon.ico', 'assets/icon.png'],
+    ...(cachedZipDir ? { electronZipDir: cachedZipDir } : {}),
   },
   rebuildConfig: {
     ignoreModules: ['better-sqlite3'],
