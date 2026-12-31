@@ -14,6 +14,10 @@
   color: var(--sdn-lime-text); font-size: 0.7rem; font-weight: 700; cursor: pointer;
 }
 .addBtn:hover { background: var(--sdn-lime); color: #10170a; }
+.allocBanner { display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 8px; font-size: 0.72rem; font-weight: 700; line-height: 1.5; }
+.allocOk { background: var(--status-ok-bg); color: var(--status-ok-text); border: 1px solid color-mix(in srgb, var(--status-ok-text) 25%, transparent); }
+.allocWarn { background: var(--status-warn-bg); color: var(--status-warn-text); border: 1px solid color-mix(in srgb, var(--status-warn-text) 30%, transparent); }
+.allocErr { background: var(--status-err-bg); color: var(--status-err-text); border: 1px solid color-mix(in srgb, var(--status-err-text) 35%, transparent); }
 
 .searchWrap { position: relative; display: flex; align-items: center; }
 .sIc { position: absolute; inset-inline-start: 8px; color: var(--text-muted); pointer-events: none; }

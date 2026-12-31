@@ -1,7 +1,7 @@
 {
   "name": "sdn-storage",
   "productName": "Sdn",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "سدن | نظام إدارة مخزون الألواح",
   "keywords": [],

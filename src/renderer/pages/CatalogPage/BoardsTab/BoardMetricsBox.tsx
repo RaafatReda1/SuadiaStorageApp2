@@ -1,5 +1,6 @@
 import type { BoardWithStock } from '../../../../shared/types/inventory';
 import { formatCompactCurrency } from '../../../utils/formatCompactCurrency';
+import { formatCompactNumber } from '../../../utils/formatCompactNumber';
 import { formatCurrency } from '../../../utils/formatCurrency';
 import styles from './BoardMetricsBox.module.css';
 
@@ -13,7 +14,7 @@ export function BoardMetricsBox({ board: b }: { board: BoardWithStock }) {
   return (
     <div className={styles.box}>
       <div className={styles.stockStrip}>
-        <div><span>المتبقي إجمالاً</span><strong className={styles.lime}><span className="num">{b.totalAvailableMeters1d}</span> م</strong></div>
+        <div><span>المتبقي إجمالاً</span><strong className={styles.lime} title={`${b.totalAvailableMeters1d} م`}><span className="num">{formatCompactNumber(b.totalAvailableMeters1d)}</span> م</strong></div>
         <div><span>الألواح والألوان</span><strong><span className="num">{b.wholeQty}</span> لوح • <span className="num">{(b.variants ?? []).length}</span> لون</strong></div>
       </div>
       <div className={styles.priceGrid}>

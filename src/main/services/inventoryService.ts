@@ -397,6 +397,7 @@ export function createColor(
   swatchesDir: string,
 ): ColorSurface {
   const db = getWriteDb();
+  const cleanName = payload.primaryName.trim();
   let savedPath: string | null = null;
   const src = payload.swatchImageSourcePath?.trim();
   if (src) {
@@ -406,10 +407,31 @@ export function createColor(
       savedPath = copyExternalFileToSwatch(src, swatchesDir);
     }
   }
+  const existing = db
+    .select()
+    .from(colors)
+    .all()
+    .find((c) => normArSearch(c.primaryName) === normArSearch(cleanName));
+  if (existing) {
+    const updated = db
+      .update(colors)
+      .set({
+        baseHex: payload.baseHex || existing.baseHex,
+        patternType: payload.patternType || existing.patternType,
+        secondaryHex: payload.secondaryHex !== undefined ? payload.secondaryHex : existing.secondaryHex,
+        accentHex: payload.accentHex !== undefined ? payload.accentHex : existing.accentHex,
+        variantsJson: payload.variantsJson !== undefined ? payload.variantsJson : existing.variantsJson,
+        swatchImagePath: savedPath ?? (payload.patternType === 'custom_image' ? existing.swatchImagePath : null),
+      })
+      .where(eq(colors.id, existing.id))
+      .returning()
+      .get();
+    return mapColor(updated);
+  }
   const row = db
     .insert(colors)
     .values({
-      primaryName: payload.primaryName.trim(),
+      primaryName: cleanName,
       baseHex: payload.baseHex,
       patternType: payload.patternType,
       secondaryHex: payload.secondaryHex ?? null,

@@ -219,6 +219,27 @@ export function runMigrations(sqlite: Database.Database): void {
       INSERT OR REPLACE INTO app_settings (key, value) VALUES ('variants_reorder_inherited_v1', '1');
     `);
   }
+  const dedupeFlag = sqlite
+    .prepare("SELECT value FROM app_settings WHERE key = 'dedupe_colors_v1'")
+    .get() as { value: string } | undefined;
+  if (!dedupeFlag) {
+    const allCols = sqlite
+      .prepare('SELECT id, primary_name, swatch_image_path FROM colors ORDER BY (swatch_image_path IS NOT NULL) DESC, id DESC')
+      .all() as { id: number; primary_name: string; swatch_image_path: string | null }[];
+    const seen = new Map<string, number>();
+    for (const c of allCols) {
+      const k = c.primary_name.trim().toLowerCase();
+      const keeper = seen.get(k);
+      if (keeper !== undefined) {
+        sqlite.prepare('UPDATE boards SET color_id = ? WHERE color_id = ?').run(keeper, c.id);
+        sqlite.prepare('UPDATE board_variants SET color_id = ? WHERE color_id = ?').run(keeper, c.id);
+        sqlite.prepare('DELETE FROM colors WHERE id = ?').run(c.id);
+      } else {
+        seen.set(k, c.id);
+      }
+    }
+    sqlite.exec("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('dedupe_colors_v1', '1');");
+  }
   sqlite.exec(`
     INSERT INTO board_variants (board_id, color_id, variant_name, total_meters, reorder_level_meters)
     SELECT b.id, b.color_id, COALESCE(c.primary_name, b.name),

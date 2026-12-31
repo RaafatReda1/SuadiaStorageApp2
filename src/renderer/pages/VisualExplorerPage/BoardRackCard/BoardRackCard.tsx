@@ -4,6 +4,7 @@ import { Badge } from '../../../components/common/Badge/Badge';
 import { BoardVariantsPreview } from '../../../components/common/BoardVariantsPreview/BoardVariantsPreview';
 import { SlabSvgSurface } from '../../../components/common/SlabSvgSurface/SlabSvgSurface';
 import { formatCompactCurrency } from '../../../utils/formatCompactCurrency';
+import { formatCompactNumber } from '../../../utils/formatCompactNumber';
 import { formatCurrency } from '../../../utils/formatCurrency';
 import { getPatternLabelAr } from '../../../utils/patternCatalog';
 import styles from './BoardRackCard.module.css';
@@ -27,7 +28,7 @@ export function BoardRackCard({ board: b, onSelectWhole, onCalcRemaining }: Boar
         <div className={styles.slab}><SlabSvgSurface color={b.color} height={92} /></div>
       </button>
       <div className={styles.specs}>
-        <div className={styles.spec}><span>المتبقي</span><strong><span className="num">{b.totalAvailableMeters1d}</span> م</strong></div>
+        <div className={styles.spec}><span>المتبقي</span><strong title={`${b.totalAvailableMeters1d} م`}><span className="num">{formatCompactNumber(b.totalAvailableMeters1d)}</span> م</strong></div>
         <div className={styles.spec}><span>سعر بيع المتر</span><strong title={sellM > 0 ? formatCurrency(sellM) : 'غير مسعّر'}><span className="num">{sellM > 0 ? formatCompactCurrency(sellM) : '—'}</span></strong></div>
         <div className={styles.spec}><span>سعر بيع اللوح</span><strong title={b.defaultSellingPrice > 0 ? formatCurrency(b.defaultSellingPrice) : 'غير مسعّر'}><span className="num">{b.defaultSellingPrice > 0 ? formatCompactCurrency(b.defaultSellingPrice) : '—'}</span></strong></div>
       </div>
